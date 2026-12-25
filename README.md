@@ -10,19 +10,19 @@ Two workflows for AI agents that research Indian listed companies and industries
 
 | Start here | What you get |
 |---|---|
-| [Industry research](industry/research/SKILL.md) | An industry primer covering the economics, competitive landscape and drivers of change. See how a chosen company fits near the end. |
-| [Company research](company/research/SKILL.md) | A standalone company dossier covering the business, peers, financial performance, management delivery and risks. No prior industry study is required. |
+| [Industry research](industry/india-industry-review/SKILL.md) | An industry primer covering the economics, competitive landscape and drivers of change. See how a chosen company fits near the end. |
+| [Company research](company/india-company-analysis/SKILL.md) | A standalone company dossier covering the business, peers, financial performance, management delivery and risks. No prior industry study is required. |
 
-Each workflow takes you from scope confirmation through an editable PowerPoint. If you already have evidence or only want to revise slides, open [industry presentation](industry/presentation/SKILL.md) or [company presentation](company/presentation/SKILL.md) directly.
+Each workflow takes you from scope confirmation through an editable PowerPoint. If you already have evidence or only want to revise slides, open [industry presentation](industry/investment-presentation/SKILL.md) or [company presentation](company/company-investment-presentation/SKILL.md) directly.
 
 ```text
-industry/    research/ and presentation/
-company/     research/ and presentation/
+industry/    india-industry-review/ and investment-presentation/
+company/     india-company-analysis/ and company-investment-presentation/
 shared/      calculations, evidence and review checks
 tests/       offline workflow and metric tests
 ```
 
-Keep the checkout together. Point your agent at the nested `SKILL.md` files above if it only discovers top-level skills.
+Each skill folder matches its skill name. Keep the checkout together because the skills use relative links to shared/. Point your agent at the nested `SKILL.md` files above if it only discovers top-level skills.
 
 ## Quick start
 
@@ -39,7 +39,7 @@ python -m pip install -r equity-research-skills-india/requirements.txt
 
 Open the **parent directory** in your AI host. Keep private work in a sibling folder such as `investment-research/`. For a first offline example, place your own authorised evidence in a separate folder and ask your agent:
 
-> Read equity-research-skills-india/industry/presentation/SKILL.md. Use only the supplied evidence in ./my-evidence to explain what drives profitability, how it differs across companies and what remains uncertain. Save the editable deck outside the repository.
+> Read equity-research-skills-india/industry/investment-presentation/SKILL.md. Use only the supplied evidence in ./my-evidence to explain what drives profitability, how it differs across companies and what remains uncertain. Save the editable deck outside the repository.
 
 For managed research, connect your own [StockScans MCP](https://www.stockscans.in/mcp) account. If you use Codex CLI, register the server once, complete the browser login and start a fresh session.
 
@@ -67,13 +67,13 @@ Reviewers check source use, calculations, missing explanations and the exported 
 
 ### Start a company review
 
-> Read equity-research-skills-india/company/research/SKILL.md. Start a company review for my chosen NSE ticker. Propose peers, scope, periods, metrics and exclusions for my confirmation. Use ./my-research as the research root.
+> Read equity-research-skills-india/company/india-company-analysis/SKILL.md. Start a company review for my chosen NSE ticker. Propose peers, scope, periods, metrics and exclusions for my confirmation. Use ./my-research as the research root.
 
 No prior industry dossier is required. Company research requires StockScans. After confirmation the assistant checks live statements, requests all five reports, verifies filings and delivers a full PowerPoint dossier for review. Default coverage is two years and eight quarters. Discuss on request. Create a Word thesis only after confirming investment and explicitly requesting it. Append discussed quarterly reviews to that same file. An explicit company refresh archives only the selected stock. Keep the bundle together for the shared archive helper.
 
 ### Build a company deck offline
 
-> Read equity-research-skills-india/company/presentation/SKILL.md. Use ./my-evidence and its brief to create ./company.pptx without new retrieval.
+> Read equity-research-skills-india/company/company-investment-presentation/SKILL.md. Use ./my-evidence and its brief to create ./company.pptx without new retrieval.
 
 Company slides use the supplied pack and shared helpers offline. Run python3 shared/presentation_audit.py company.pptx from the package directory using the correct deck path.
 
@@ -81,7 +81,7 @@ Company slides use the supplied pack and shared helpers offline. Run python3 sha
 
 Confirm two years of history and three forward years by default. The industry workflow teaches through numbers without financial modelling. Use published forecasts, announced plans and qualitative alternatives. Do not generate independent projections or target prices. Keep hypothetical teaching examples separate from the outlook. Choose financial peers separately from the wider supply universe. The team maps investment timelines, capacity and demand, profit pools and shifts in earnings potential. Every forward input and output carries a label in the data and slides. The new record format applies to new industry work, leaving prior packs intact.
 
-> Read equity-research-skills-india/industry/research/SKILL.md and run it from the beginning. I want to understand Indian hospitals as a first-time investor. Discuss the industry boundary and economics with me before proposing peers, periods and metrics. Use ./my-research as the research root.
+> Read equity-research-skills-india/industry/india-industry-review/SKILL.md and run it from the beginning. I want to understand Indian hospitals as a first-time investor. Discuss the industry boundary and economics with me before proposing peers, periods and metrics. Use ./my-research as the research root.
 
 The lead checks SOIC coverage before proposing the design. Missing lessons are fine. After confirmation, the team shares one evidence pack across economics, finance and competitive intelligence. Missing company data falls back to original disclosures. If the comparison is still unusable, choose a replacement before it changes. A service outage stops the run. Fresh reviewers challenge the research and the exported deck separately. Your PowerPoint is ready for review only after both checks.
 
@@ -89,7 +89,7 @@ During discussion the assistant maintains one discussion_summary.docx, reports s
 
 ### Build slides from your own evidence
 
-> Read equity-research-skills-india/industry/presentation/SKILL.md. Use the approved brief, source register, financial extracts and reports in ./my-evidence. Build an editable industry primer at ./industry-primer.pptx. Flag missing evidence and do not collect new data.
+> Read equity-research-skills-india/industry/investment-presentation/SKILL.md. Use the approved brief, source register, financial extracts and reports in ./my-evidence. Build an editable industry primer at ./industry-primer.pptx. Flag missing evidence and do not collect new data.
 
 This standalone route needs no financial connector. Use the company skills for company assessments. Revisions to an industry review still follow the research skill’s provider rule.
 

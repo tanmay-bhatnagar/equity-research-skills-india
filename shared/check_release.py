@@ -30,9 +30,13 @@ with tempfile.TemporaryDirectory() as tmp:
             if '://' in url or url.startswith('#'):continue
             dest=(f.parent/url.split('#')[0]).resolve()
             if not dest.is_relative_to(base) or not dest.exists():sys.exit('Broken link '+url)
-    skills={f'{domain}/{role}/SKILL.md' for domain in ('industry','company') for role in ('research','presentation')}
-    if {x for x in entries if x.endswith('/SKILL.md')} != skills:
+    skills={'industry/india-industry-review','industry/investment-presentation',
+            'company/india-company-analysis','company/company-investment-presentation'}
+    if {x for x in entries if x.endswith('/SKILL.md')} != {s+'/SKILL.md' for s in skills}:
         sys.exit('Expected research and presentation skills in each workflow')
+    for s in skills:
+        if not re.search(r'(?m)^name: '+re.escape(s.split('/')[1])+r'$',entries[s+'/SKILL.md']):
+            sys.exit('Skill name must match its folder in '+s)
     if not {'tests/test_quality.py','tests/test_metrics.py'} <= entries.keys():
         sys.exit('Missing offline suites')
     for args in (['shared/metric_catalog.py'],['-m','unittest','discover','-s','tests']):

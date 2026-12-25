@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.3.2 · 26 December 2026
+
+Renamed each skill folder to match its skill name: industry/india-industry-review, industry/investment-presentation, company/india-company-analysis and company/company-investment-presentation. The release check now enforces this. CI tests Python 3.10 and 3.12. Update saved file paths using the README. Skill identifiers and the v5.3.0 study record format remain unchanged.
+
 ## 5.3.1 · 26 December 2026
 
 Grouped research and presentation under industry/ and company/. Moved offline tests into tests/. Update saved file paths using the README. Skill identifiers and the v5.3.0 study record format remain unchanged.

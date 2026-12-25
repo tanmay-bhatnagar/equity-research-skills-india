@@ -162,7 +162,7 @@ Where relevant, reconcile the bottom-up project calendar to independent industry
 
 Use the [presentation handoff and coverage checks](presentation-guide.md#presentation-handoff-and-coverage-checks).
 
-Read the material sufficiently to explain the industry's economics, mechanisms, competing narratives and important limitations; a download or keyword sample alone does not justify a conclusion. Follow the presentation/metrics guide. Pass the confirmed brief and collected evidence to [the presentation skill](../presentation/SKILL.md) for synthesis, exhibit extraction, evidence-linked chart captions and editable PowerPoint production. Pass the agreed industry or sub-industry as the primary subject and any candidate as a separate late case study. Require a knowledge map, a substantive standalone industry landscape and growth chapter, matching sections derived from its propositions, two-pass synthesis, visible resolution of material follow-up questions, a newcomer review and an independent investment review. Route genuine evidence gaps back to this workflow without silently starting a new collection. Keep collection and manual stage transitions here. Default editable diagrams/charts where practical. Do not substitute a hosted-only presentation without a PPTX deliverable.
+Read the material sufficiently to explain the industry's economics, mechanisms, competing narratives and important limitations; a download or keyword sample alone does not justify a conclusion. Follow the presentation/metrics guide. Pass the confirmed brief and collected evidence to [the presentation skill](../investment-presentation/SKILL.md) for synthesis, exhibit extraction, evidence-linked chart captions and editable PowerPoint production. Pass the agreed industry or sub-industry as the primary subject and any candidate as a separate late case study. Require a knowledge map, a substantive standalone industry landscape and growth chapter, matching sections derived from its propositions, two-pass synthesis, visible resolution of material follow-up questions, a newcomer review and an independent investment review. Route genuine evidence gaps back to this workflow without silently starting a new collection. Keep collection and manual stage transitions here. Default editable diagrams/charts where practical. Do not substitute a hosted-only presentation without a PPTX deliverable.
 
 Create in `processed/`:
 
@@ -174,7 +174,7 @@ Before delivery, reconcile consequential figures and claims, challenge the optim
 
 Run the [fresh presentation review](presentation-review.md) on the actual export after the author's checks. Every repair requires rechecking the affected evidence, calculations and final export. Deliver only after both gates clear, with a short orientation, evidence links and remaining limitations. Set awaiting-presentation-review and stop. Revisions use the live financial gate again.
 
-Explicit approval of a specific finished deck triggers [cleanup](../presentation/SKILL.md#clean-up-after-explicit-deck-approval). Retain supporting evidence, calculation code, review records and the discussion page. Approval neither opens nor closes discussion.
+Explicit approval of a specific finished deck triggers [cleanup](../investment-presentation/SKILL.md#clean-up-after-explicit-deck-approval). Retain supporting evidence, calculation code, review records and the discussion page. Approval neither opens nor closes discussion.
 
 ## Stage 4 — User-led discussion
 

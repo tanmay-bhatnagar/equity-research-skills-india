@@ -1,6 +1,6 @@
 # Working on Equity Research Skills India
 
-Start at [industry research](industry/research/SKILL.md) or [company research](company/research/SKILL.md). Each workflow hands off to its own presentation skill. For approved evidence use [industry presentation](industry/presentation/SKILL.md) or [company presentation](company/presentation/SKILL.md) directly.
+Start at [industry research](industry/india-industry-review/SKILL.md) or [company research](company/india-company-analysis/SKILL.md). Each workflow hands off to its own presentation skill. For approved evidence use [industry presentation](industry/investment-presentation/SKILL.md) or [company presentation](company/company-investment-presentation/SKILL.md) directly.
 
 Keep common helpers in shared/ and offline suites in tests/. From the repository root run `python3 -B -m unittest discover -s tests`. Keep research and credentials outside the checkout. Use fictional test cases. Read DATA_POLICY.md before contributing.
 
