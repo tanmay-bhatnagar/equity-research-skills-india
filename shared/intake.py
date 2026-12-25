@@ -4,13 +4,60 @@ from pathlib import Path
 from coverage_check import FIELDS
 
 REPORTS = ('businessOverview','growthCatalysts','guidance','forensic','deepDive')
+MATERIAL = REPORTS + ('concallSummary','managementInterviews','segments')
 
 def require(ok, error):
     if not ok:
         raise ValueError(error)
 
-def check(spec, cycle, sources, matrix, base=None):
+def material(spec, cycle, sources, matrix, base, final=False):
+    """v5.4.0 industry intake: SOIC written material per issuer, routed to one owner each."""
     import quality
+    from route_material import load_routes
+    m = spec['soic_material']
+    require(cycle['provider_check']['status']=='live' and spec.get('confirmation'), 'Confirm scope and live provider first')
+    catalog = {r['id']:r for r in sources}
+    require(not any(r['source_type']=='soic_session' for r in sources), 'v5.4.0 industry studies use SOIC written material, not video sessions')
+    require(isinstance(m.get('issuers'),list) and m['issuers'] and set(m['issuers'])==set(m.get('reports',{})),
+            'Report coverage differs from approved issuer list')
+    for entity, types in m['reports'].items():
+        for name in MATERIAL:
+            value = types.get(name)
+            gap = isinstance(value,str) and value.startswith('gap:') and value[4:].strip()
+            ids = value if isinstance(value,list) else [value]
+            require(gap or (ids and all(isinstance(k,str) and catalog.get(k,{}).get('source_type')=='stockscans_report'
+                    and catalog[k]['issuer']==entity and name in catalog[k]['title'] for k in ids)),
+                    f'{entity} {name} missing, mislabelled or unexplained')
+    routes = load_routes(base)
+    unrouted = {k for k,r in catalog.items() if r['source_type'] in ('stockscans_report','broker')} - routes.keys()
+    require(not unrouted, 'Run route_material.py for '+', '.join(sorted(unrouted)))
+    path = base/'intelligence.json'
+    packet = json.loads(path.read_text()) if path.exists() else {}
+    quality.intelligence(spec,cycle,catalog,packet,base.parent,partial=not final)
+    jobs = {}
+    for sid, route in routes.items():
+        require(sid in catalog, 'Routed source missing from register '+sid)
+        if sid not in packet:
+            require(not final, 'Unextracted routed material '+sid)
+            jobs.setdefault(route['owner'],[]).append(dict(source=sid,task='extract',report=route['report'],issuer=route['issuer'],path=route['path']))
+    for row in matrix:
+        require(all(row[x].strip() for x in ('entity','question','owner','finding')), 'Incomplete intake row')
+        require(not row['soic_ids'].strip(), 'Leave soic_ids empty: v5.4.0 uses no SOIC sessions')
+        for sid in filter(None, map(str.strip,row['report_ids'].split('|'))):
+            require(catalog.get(sid,{}).get('source_type')=='stockscans_report' and catalog[sid]['read_status']=='reviewed', 'Wrong or unread source '+sid)
+        if not row['report_ids'].strip():
+            require(row['gap'].strip(), 'Explain missing SOIC report')
+        if row['gap'].strip():
+            jobs.setdefault(row['owner'],[]).append({k:row[k] for k in ('entity','question','gap','report_ids')})
+    for sid, x in packet.items():
+        if x['decision']=='test':
+            jobs.setdefault(x['owner'],[]).append(dict(source=sid,question=x['question'],check=x['check']))
+    return jobs
+
+def check(spec, cycle, sources, matrix, base=None, final=False):
+    import quality
+    if quality.lean(cycle):
+        return material(spec, cycle, sources, matrix, base, final)
     modern=cycle.get('workflow_version')==quality.VERSION
     if modern:
         packet=json.loads((base/'intelligence.json').read_text())
@@ -78,6 +125,8 @@ def main():
     def read(name):
         return json.loads((base/(name+'.json')).read_text())
     def rows(name):
+        if name=='coverage' and not (base/'coverage.csv').exists() and 'soic_material' in read('research_spec'):
+            return []
         with (base/(name+'.csv')).open(encoding='utf-8-sig', newline='') as f:
             reader=csv.DictReader(f)
             if name=='coverage':

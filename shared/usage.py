@@ -112,14 +112,18 @@ def main(argv=None):
     out=report(cycle,sources,slides,logs,ns.through)
     spec=base/'research_spec.json'
     if spec.exists():
-        discovery=json.loads(spec.read_text()).get('soic_discovery',{})
-        if isinstance(discovery,dict):
+        loaded=json.loads(spec.read_text())
+        discovery=loaded.get('soic_discovery',{})
+        if 'soic_material' in loaded:
+            out['report_gaps']={k:[t for t,v in types.items() if isinstance(v,str) and v.startswith('gap:')]
+                                for k,types in loaded['soic_material'].get('reports',{}).items()}
+        elif isinstance(discovery,dict):
             sessions=discovery.get('sessions',[])
             out['soic_sessions_retained']=len({x['session'] for x in sessions if isinstance(x,dict) and 'session' in x})
             soic={s['id'] for s in sources if s['source_type']=='soic_session'}
             out['slides_citing_soic']=[n for n,s in enumerate(slides,1) if soic.intersection(s.get('sources',[]))]
             out['report_gaps']={k:[t for t,v in types.items() if v.startswith('gap:')] for k,types in discovery.get('reports',{}).items()}
-    if cycle.get('workflow_version')=='5.3.0':
+    if cycle.get('workflow_version') in ('5.3.0','5.4.0'):
         from quality import benchmark
         out['stages']=cycle.get('stages',{})
         out['coverage_comparison']=benchmark(cycle.get('prior_coverage'),cycle.get('current_coverage'))
@@ -138,6 +142,21 @@ def main(argv=None):
                 out['main_end']=stops[0]-1
                 out['main_cited']=sorted({k for p in slides[:stops[0]-1] for k in p['sources'] if k in data})
                 out['appendix_cited']=sorted({k for p in slides[stops[0]-1:] for k in p['sources'] if k in data})
+            if (base/'routing.csv').is_file():
+                from route_material import load_routes
+                main=set(out.get('main_cited',[]))|({k for p in slides for k in p['sources']} if not stops else set())
+                appendix=set(out.get('appendix_cited',[]))
+                funnel={}
+                for sid,route in load_routes(base).items():
+                    x=data.get(sid,{})
+                    row=funnel.setdefault(route['report'],dict.fromkeys('routed extracted tested duplicate excluded cited_main cited_appendix'.split(),0))
+                    row['routed']+=1
+                    row['extracted']+=int(sid in data)
+                    for d,k in (('test','tested'),('duplicate','duplicate'),('exclude','excluded')):
+                        row[k]+=int(x.get('decision')==d)
+                    row['cited_main']+=int(sid in main)
+                    row['cited_appendix']+=int(sid in appendix)
+                out['material_funnel']=funnel
     path=base/'usage.json'
     if path.is_symlink():
         raise ValueError('Linked usage output')

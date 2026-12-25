@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Industry studies move to workflow 5.4.0. SOIC written reports, eight quarters of concall summaries, management interviews and segments are fetched once per peer by shared/stockscans_fetch.py and routed to one owner each by shared/route_material.py. Researchers cite report conclusions instead of recomputing them and check originals through page reads. SOIC video sessions are no longer used. Five fresh agents and a thin lead replace the earlier team. Economics and outlook merge into one researcher, synthesis owns the storyboard, and one pre-production reviewer replaces the separate research and completeness reviewers. Each agent works from a short role brief. usage.json adds a per-report material funnel. Company studies and existing 5.3.0 cycles are unchanged.
+
 ## 5.3.2 · 26 December 2026
 
 Renamed each skill folder to match its skill name: industry/india-industry-review, industry/investment-presentation, company/india-company-analysis and company/company-investment-presentation. The release check now enforces this. CI tests Python 3.10 and 3.12. Update saved file paths using the README. Skill identifiers and the v5.3.0 study record format remain unchanged.

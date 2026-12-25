@@ -1,11 +1,22 @@
-"""v5.3 managed gates. Semantic judgements stay with independent reviewers."""
+"""v5.3 managed gates and the lean v5.4 industry gates. Semantic judgements stay with independent reviewers."""
 import hashlib, json
 from pathlib import Path
 
 VERSION='5.3.0'
+INDUSTRY_VERSION='5.4.0'
 PHASES='collection synthesis research_review storyboard completeness production delivery'.split()
+LEAN_PHASES='collection extraction synthesis review production delivery'.split()
 def need(ok,msg):
     if not ok: raise ValueError(msg)
+
+def lean(c):
+    """v5.4.0: SOIC written material, merged pre-production review. Industry studies only."""
+    if c.get('workflow_version')!=INDUSTRY_VERSION: return False
+    need(c.get('scope','industry')=='industry','v5.4.0 applies to industry studies only')
+    return True
+
+def managed(c):
+    return lean(c) or c.get('workflow_version')==VERSION
 
 def sha(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
@@ -53,22 +64,27 @@ def framework(spec):
     return f['branches']
 
 def plan(c):
+    phases=LEAN_PHASES if lean(c) else PHASES
     start=c['restart']
-    need(start in PHASES,'Unknown restart')
+    need(start in phases,'Unknown restart')
     need(c['run_type'] in ('full','refresh','revision','offline'),'Run type')
     if c['run_type'] in ('revision','offline'):
         need(start!='collection' and not c['fetches'],'No new collection for a revision')
     for x in c['fetches']:
         words(x,'gap owner')
     need(len({x['gap'] for x in c['fetches']})==len(c['fetches']),'Duplicate gap assignment')
-    return PHASES[PHASES.index(start):]
+    return phases[phases.index(start):]
 
-def intelligence(spec,c,sources,items,root=None):
+def intelligence(spec,c,sources,items,root=None,partial=False):
     plan(c)
     branches=framework(spec)
-    required={k for k,v in sources.items() if v['source_type'] in
-              ('stockscans_report','soic_session','broker') and v['read_status']=='reviewed'}
-    need(required<=items.keys(),'Missing individual extraction '+str(sorted(required-items.keys())))
+    kinds=('stockscans_report','broker') if lean(c) else ('stockscans_report','soic_session','broker')
+    if lean(c):
+        need(not any(v['source_type']=='soic_session' for v in sources.values()),
+             'v5.4.0 industry studies use SOIC written material, not video sessions')
+    required={k for k,v in sources.items() if v['source_type'] in kinds and v['read_status']=='reviewed'}
+    if not partial:
+        need(required<=items.keys(),'Missing individual extraction '+str(sorted(required-items.keys())))
     seen=set()
     for k,x in items.items():
         need(k in sources and sources[k]['read_status']=='reviewed','Unknown extraction '+k)
@@ -130,7 +146,9 @@ def regression(old,decisions,pages):
         need(x['action'] in ('retain','replace','retire'),'Missing prior decision')
         if x['action']!='retire':need(x['page'] in pages,'Missing replacement page')
 
-def storyboard(f,items,b,review,sources,claims,prior):
+def storyboard(f,items,b,anchor,sources,claims,prior):
+    """anchor: the research review (v5.3) or [inputs_sha256] when review follows the storyboard (v5.4)."""
+    if isinstance(anchor,dict): anchor=[anchor['research']['inputs_sha256'],anchor['research']]
     pages=b['pages']
     need(pages and set(b['exhibits'])==set(f),'Evaluate every finding visually')
     included=set()
@@ -182,7 +200,7 @@ def storyboard(f,items,b,review,sources,claims,prior):
         if q in {x['question'] for x in f.values()}:
             need(any(f[k]['question']==q for k in pages[page-1]['findings']),'No linked answer')
     regression(prior,b['regression'],range(1,len(pages)+1))
-    return sha([review['research']['inputs_sha256'],review['research'],prior,b])
+    return sha([*anchor,prior,b])
 
 def match(pages,slides):
     need(len(pages)==len(slides),'Slide count changed')
@@ -219,18 +237,21 @@ def roles(c):
     a=c['authors']
     words(a,'lead synthesis storyboard producer')
     need(len({a[k] for k in ('lead','synthesis','producer')})==3,'Separate synthesis and production')
+    if lean(c): need(a['storyboard']==a['synthesis'],'v5.4.0 synthesis owns the storyboard')
     return set(a.values())
 
 def approve(c,review,stamp,delivery=False):
     people=roles(c)
+    merged=lean(c)
     stages=[('research','originals calculations reconciliation'),
             ('completeness','sources omissions economics visuals closure regression newcomer')]
     if delivery: stages.append(('presentation','visuals numbers citations navigation parity'))
     for role,checks in stages:
         x=review[role]
         challenge(x,people,checks.split())
-        people.add(x['reviewer'])
-        if role!='research':need(x['story_sha256']==stamp,'Stale storyboard review')
+        if not (merged and role=='research'): people.add(x['reviewer'])
+        if role!='research' or merged:need(x['story_sha256']==stamp,'Stale storyboard review')
+    if merged: need(review['research']['reviewer']==review['completeness']['reviewer'],'v5.4.0 uses one pre-production reviewer')
     need(review['completeness']['challenges'],'Document adversarial tests')
     if delivery:
         match_review=review['presentation']

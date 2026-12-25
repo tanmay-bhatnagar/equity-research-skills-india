@@ -57,18 +57,19 @@ def check(root, gate):
         result={x[key]:x for x in items}
         require(len(result)==len(items),'duplicate '+key)
         return result
+    c=load('cycle')
+    lean=quality.lean(c)
+    modern=quality.managed(c)
     for name,keys in [('cycle','cycle_id scope start_timestamp stage status last_user_instruction workers provider_check output_paths'),
-                      ('research_spec','boundary questions peers periods metrics exclusions cutoff confirmation soic_discovery')]:
+                      ('research_spec','boundary questions peers periods metrics exclusions cutoff confirmation '+('soic_material' if lean else 'soic_discovery'))]:
         j=load(name)
         for k in keys.split():
             require(k in j and (j[k] or k=='exclusions'), name+' missing '+k)
     windows=load('research_spec')['periods']
     require(isinstance(windows,dict) and windows.get('history') and windows.get('forward'),'confirm both windows')
-    c=load('cycle')
-    modern=c.get('workflow_version')==quality.VERSION
     if 'framework' in load('research_spec') and 'segments_map' in load('research_spec')['framework']:
-        require(modern,'v5.3 records require workflow_version 5.3.0')
-    require(modern or gate not in ('plan','storyboard'),'Storyboard gates require v5.3.0')
+        require(modern,'v5.3 records require workflow_version 5.3.0 or industry 5.4.0')
+    require(modern or gate not in ('plan','storyboard'),'Storyboard gates require v5.3.0 or industry 5.4.0')
     scope=c['scope']
     require(scope in ('industry','company') and c['provider_check'].get('status')=='live','scope or live check missing')
     require(c['stage'] in (1,2,3,4) and c['status'] in STATUSES, 'cycle stage or status')
@@ -114,11 +115,12 @@ def check(root, gate):
     claims=unique(rows('financials',FINANCIALS),'id')
     reviewed={k for k,v in sources.items() if v['read_status']=='reviewed'}
     with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
-        coverage_check(stream,reviewed=reviewed,claims=claims,cutoff=cutoff,final=gate!='inputs')
+        coverage_check(stream,reviewed=reviewed,claims=claims,cutoff=cutoff,final=gate!='inputs',sessions=not lean)
     if modern or c.get('workflow_version')=='5.2.0' or 'issuers' in spec['soic_discovery']:
         from intake import check as intake_check
         with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
-            intake_check(spec,c,list(sources.values()),list(csv.DictReader(stream)),root/'processed')
+            intake_check(spec,c,list(sources.values()),list(csv.DictReader(stream)),root/'processed',final=gate!='inputs')
+        if lean: inputs.append('processed/routing.csv')
     if scope=='company':
         inputs.append('processed/management_delivery.csv')
         ledger=unique(rows('management_delivery',MANAGEMENT),'id')
@@ -274,7 +276,8 @@ def check(root, gate):
     fingerprint=hashlib.sha256(json.dumps([c['cycle_id'],scope,c.get('company'),research,dependencies,[(p,digest(local(p))) for p in sorted(set(inputs))]],sort_keys=True).encode()).hexdigest()
     print('inputs_sha256',fingerprint)
     print('datasets_sha256',datasets_hash)
-    if gate!='inputs':
+    # v5.4.0 merges research and completeness review into one pass after the storyboard.
+    if gate in (('storyboard','delivery') if lean else ('research','plan','storyboard','delivery')):
         review=load('review')
         r=review['research']
         require({'findings','limitations','retests','checks'}<=r.keys(),'incomplete research review')
@@ -292,7 +295,7 @@ def check(root, gate):
     if modern and gate in ('plan','storyboard','delivery'):
         b=load('storyboard')
         prior=quality.prior_inventory(root,c)
-        stamp=quality.storyboard(findings,items,b,review,sources,claims,prior)
+        stamp=quality.storyboard(findings,items,b,[fingerprint] if lean else review,sources,claims,prior)
         print('story_sha256',stamp)
         if gate!='plan':
             quality.approve(c,review,stamp,gate=='delivery')
@@ -320,7 +323,7 @@ if __name__=='__main__':
     ns=cli.parse_args()
     try:
         check(ns.study,ns.gate)
-        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION):
+        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,quality.INDUSTRY_VERSION):
             from usage import main as usage_report
             opts=[str(ns.study),'--through',datetime.now(IST).isoformat()]
             for log in ns.log:

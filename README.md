@@ -48,6 +48,8 @@ codex mcp add stockscans --url https://mcp.stockscans.in/mcp
 codex mcp login stockscans
 ```
 
+The industry workflow fetches through that connection from the shell with `shared/stockscans_fetch.py`. If `codex` is not on your PATH, set `STOCKSCANS_CODEX` to the binary.
+
 ## How the research works
 
 ```mermaid
@@ -83,7 +85,7 @@ Confirm two years of history and three forward years by default. The industry wo
 
 > Read equity-research-skills-india/industry/india-industry-review/SKILL.md and run it from the beginning. I want to understand Indian hospitals as a first-time investor. Discuss the industry boundary and economics with me before proposing peers, periods and metrics. Use ./my-research as the research root.
 
-The lead checks SOIC coverage before proposing the design. Missing lessons are fine. After confirmation, the team shares one evidence pack across economics, finance and competitive intelligence. Missing company data falls back to original disclosures. If the comparison is still unusable, choose a replacement before it changes. A service outage stops the run. Fresh reviewers challenge the research and the exported deck separately. Your PowerPoint is ready for review only after both checks.
+After confirmation, a helper fetches every peer's SOIC written reports, concall summaries, management interviews and segments once, then routes each item to the industry or financial researcher. The researchers build on those reports rather than redoing them and check material claims against specific pages of the original filings. Missing company data falls back to original disclosures. If the comparison is still unusable, choose a replacement before it changes. A service outage stops the run. One fresh reviewer challenges the research and storyboard before production and another checks the exported deck. Your PowerPoint is ready for review only after both checks.
 
 During discussion the assistant maintains one discussion_summary.docx, reports substantive changes and revisits open questions. Your own observations remain separate from analyst interpretations. Close or resume discussion whenever you like.
 

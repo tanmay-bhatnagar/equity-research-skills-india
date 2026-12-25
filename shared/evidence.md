@@ -1,6 +1,6 @@
 # SOIC and original evidence in both workflows
 
-For new managed cycles apply [v5.3 quality gates](quality.md) including intelligence, research, storyboard and delivery. This extends the record requirements below.
+For new managed cycles apply [v5.3 quality gates](quality.md) including intelligence, research, storyboard and delivery. This extends the record requirements below. Industry cycles on v5.4.0 follow the v5.4.0 industry workflow in [quality](quality.md) where it differs: no SOIC sessions, written material routed to one owner each.
 
 ## Collection by the research lead
 

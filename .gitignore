@@ -24,12 +24,12 @@
 !/company/india-company-analysis/SKILL.md
 !/company/india-company-analysis/dossier-guide.md
 !/industry/india-industry-review/SKILL.md
-!/industry/india-industry-review/economics.md
 !/industry/india-industry-review/financial.md
-!/industry/india-industry-review/outlook.md
+!/industry/india-industry-review/industry.md
 !/industry/india-industry-review/presentation-guide.md
 !/industry/india-industry-review/presentation-review.md
-!/industry/india-industry-review/research-review.md
+!/industry/india-industry-review/review.md
+!/industry/india-industry-review/synthesis.md
 !/industry/investment-presentation/SKILL.md
 !/industry/investment-presentation/primer.md
 !/requirements.txt
@@ -54,6 +54,8 @@
 !/shared/quality.md
 !/shared/quality.py
 !/shared/records.md
+!/shared/route_material.py
+!/shared/stockscans_fetch.py
 !/tests/test_metrics.py
 !/tests/test_quality.py
 !/shared/usage.py

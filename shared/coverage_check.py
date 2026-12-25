@@ -5,7 +5,7 @@ from datetime import date
 
 FIELDS = "question entity soic_ids report_ids primary_ids claim_ids as_of finding status gap owner".split()
 
-def validate(stream, *, reviewed=None, claims=None, cutoff=None, final=False):
+def validate(stream, *, reviewed=None, claims=None, cutoff=None, final=False, sessions=True):
     rows = csv.DictReader(stream)
     if rows.fieldnames != FIELDS:
         raise ValueError("Expected columns " + ", ".join(FIELDS))
@@ -34,7 +34,7 @@ def validate(stream, *, reviewed=None, claims=None, cutoff=None, final=False):
                     check(key and (allowed is None or key in allowed), "unknown or unreviewed " + field + " " + key)
         if status in {"supported","qualified","contradicted"}:
             check(r["primary_ids"] and r["claim_ids"], "missing original evidence or claim")
-        if status != "supported" or not r["soic_ids"] or not r["report_ids"]:
+        if status != "supported" or (sessions and not r["soic_ids"]) or not r["report_ids"]:
             check(r["gap"], "explain missing coverage, qualification or exclusion")
     if not seen:
         raise ValueError("Empty coverage matrix")

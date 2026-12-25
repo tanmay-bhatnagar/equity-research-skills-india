@@ -1,11 +1,11 @@
 ---
 name: india-industry-review
-description: Learn an Indian industry or sub-industry from first principles. Discover SOIC coverage, confirm the research design, coordinate code-based research and independent reviews, deliver an industry-first PowerPoint, then maintain a living Word discussion page. Supports explicit refreshes and continuing discussions.
+description: Learn an Indian industry or sub-industry from first principles. Confirm the research design, build on SOIC/StockScans written reports for every financial peer, coordinate a small team of code-based researchers and independent reviewers, deliver an industry-first PowerPoint, then maintain a living Word discussion page. Supports explicit refreshes and continuing discussions.
 ---
 
 # Indian industry review
 
-Follow the [v5.3.0 quality gates](../../shared/quality.md) throughout. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Diagnose segment economics before collection and agree meaningful metric exclusions. Require individual report extraction, a dedicated synthesis agent and three distinct fresh reviewers. Dispatch only gaps and required original checks. After research approval require a challenged ghost deck before production.
+Follow the [v5.4.0 industry workflow](../../shared/quality.md) on top of the v5.3.0 quality gates. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Diagnose segment economics before collection and agree meaningful metric exclusions. Put the SOIC written reports at the centre. Require individual extraction of every routed report, one synthesis and storyboard author, one pre-production reviewer after the storyboard and a separate presentation reviewer. Commission only work no report already covers.
 
 Deliver an explanatory PowerPoint and, once discussion starts, one living summary. No further report stage. Identify the user's current intent first. For follow-ups, approved deck cleanup or discussion, resume directly at that action. A request to talk or edit this skill never triggers research.
 
@@ -21,13 +21,34 @@ Use code for historical calculations, ratios, comparisons, like-for-like totals 
 
 The three years are a window for dated evidence. Attribute plans and forecasts to management, industry bodies, regulators, brokerages, rating agencies or SOIC. Keep their dates, assumptions and differing views visible. Describe upside, downside and dependencies in words. For each material segment show the last supported date, source vintage and what remains unknown. Separate announcements, funding, construction, commissioning and observed output. Look for permits, tenders, rating reports and official data to corroborate execution. Trace repeated forecasts to their origin. A missing year means unknown supply or demand. Never extrapolate, interpolate or invent a number to complete the window.
 
-## SOIC synthesis and execution
+## SOIC material and execution
 
-Follow [shared execution](../../shared/execution.md) from scoping onward. For new runs set workflow_version to 5.3.0. Complete SOIC argument extraction and the five-report check for every confirmed financial issuer before assigning gap work. Require ../../shared/intake.py to pass first. Use fresh-context workers (fork_turns="none") with file references only. All three independent reviewers stay mandatory. At delivery or interruption report measured role and source usage per ../../shared/usage.py.
+For new runs set workflow_version to 5.4.0. SOIC means the StockScans written material: the five getCompanyReport types (businessOverview, growthCatalysts, guidance, forensic, deepDive), getConcallSummary for eight quarters, getManagementInterviews and getSegments for every confirmed financial peer. Never use SOIC video sessions (searchSoic) at any stage. The reports are the analysis. Cite their conclusions, spot check consequential figures against statements and page-level reads of originals, and calculate only what no report provides: peer comparisons, sector totals, profit pools and reconciliations. Use searchDocuments and readDocument page reads for transcripts, presentations and annual reports, never whole filings. At delivery or interruption report measured role and source usage per ../../shared/usage.py.
 
 ## Lead and team
 
-Keep the user's discussion model. High is the ceiling for all work, including reviews. Choose available models by task capability. The lead owns scope, assignments, reconciliation, the single narrative, user communication and records. Only after confirmation and preflight, use up to three concurrent researchers for a full run. No nested delegation. Run three different fresh reviewers sequentially at the gates below. Follow host delegation controls. If delegation is unavailable, perform isolated role passes with separate records, disclose the limitation and never claim independent sign-off. Respect explicit user limits.
+Keep the user's discussion model. High is the ceiling for all work, including reviews. Choose available models by task capability. Five fresh agents (fork_turns="none") do the work. Each receives only its role brief, the study path, its owner name and IDs:
+
+| Agent | Brief | Output |
+|---|---|---|
+| Industry and outlook researcher | [industry.md](industry.md) | intelligence, coverage and analysis files for its owner name, projects.csv |
+| Financial researcher | [financial.md](financial.md) | the same per-owner files, financials.csv and the calculation library |
+| Synthesis and storyboard author | [synthesis.md](synthesis.md) | analysis.json synthesis, storyboard.json |
+| Pre-production reviewer | [review.md](review.md) | review.json research and completeness |
+| Presentation reviewer | [presentation-review.md](presentation-review.md) | review.json presentation |
+
+A fresh producer builds the deck with [the presentation skill](../investment-presentation/SKILL.md). Run the two researchers concurrently. Add a second researcher of the same kind only when routing splits an owner's material by issuer. No nested delegation.
+
+The lead stays thin. It owns scope, the research specification, cycle records, assignments, conflicts, the storyline decision and user communication. It never reads raw material, re-extracts reports or writes extraction or build scripts. It works from the scope, the collect, route and intake summaries and the agents' short returns. Follow host delegation controls. If delegation is unavailable, perform isolated role passes with separate records, disclose the limitation and never claim independent sign-off. Respect explicit user limits.
+
+The lead runs this sequence from the skill folder, recording seconds, tokens, retrievals, reuse, rejections and rework per phase in cycle.json:
+
+1. Collection. Preflight with `python3 -B ../../shared/stockscans_fetch.py collect STUDY --issuers FIRST_KEY --only statements` and inspect the returned statement. Then run `python3 -B ../../shared/stockscans_fetch.py collect STUDY`. It fetches every issuer's material once, saves and registers it, records gaps in soic_material, counts provider calls and writes processed/routing.csv. Cached files are never fetched twice. Set the Codex binary with --codex or STOCKSCANS_CODEX.
+2. Extraction. Launch the researchers named in the routing summary. Then run `python3 -B ../../shared/route_material.py merge STUDY` and `python3 -B ../../shared/intake.py STUDY`. Send any outstanding items back to their owner. Run `validate_research.py STUDY --gate inputs`.
+3. Synthesis. The synthesis author passes --gate research and --gate plan.
+4. Review. The pre-production reviewer records both reviews and passes --gate storyboard. Route material problems to their owner and back to the reviewer for retest.
+5. Production. Give the fresh producer the approved storyboard, IDs and datasets.
+6. Delivery. The presentation reviewer checks the exact export and passes --gate delivery, which writes usage.json.
 
 ## Location and lifecycle
 
@@ -63,11 +84,11 @@ Use an Asia/Kolkata timestamp as cycle ID. Keep the [research records](../../sha
 
 ## Portable provider configuration
 
-StockScans MCP is the default primary provider. A recipient may explicitly name another authorised structured financial data provider in the initial brief. Record the choice and capabilities before collection. In that case apply every StockScans requirement below to that provider, including live verification, source labelling and mandatory stop on failure. Check whether SOIC discovery is available and record missing educational access without switching providers. The named provider governs the financial gate. Never switch automatically or use an alternate source to bypass a failed preflight. A research revision must keep the confirmed provider unless the user explicitly changes the brief.
+StockScans MCP is the default primary provider. A recipient may explicitly name another authorised structured financial data provider in the initial brief. Record the choice and capabilities before collection. In that case apply every StockScans requirement below to that provider, including live verification, source labelling and mandatory stop on failure. Record which written reports it provides and treat missing report types as gaps without switching providers. The named provider governs the financial gate. Never switch automatically or use an alternate source to bypass a failed preflight. A research revision must keep the confirmed provider unless the user explicitly changes the brief.
 
 ## Stage 1 — Discover and agree the scope
 
-For each new or explicitly refreshed study, first attempt lightweight SOIC discovery via StockScans searchSoic. Check live schemas. Search industry, aliases and likely subsegments, including course and YouTube material. Begin without date filters to catch undated teaching sessions. Inspect passages, refine by sessionId, and record session, title, date or unknown, passage locator, relevance and freshness. Distinguish analyst views from issuer evidence. Reuse useful frameworks with attribution and paraphrase. Keep licensed transcripts out of shared releases. A missing lesson or unmounted educational tool is a coverage gap when the provider is healthy. On timeout or 5xx retry once and check live provider health. If financial access fails or cannot be verified, stop and alert. Record an isolated educational outage separately. Limit discovery to framing and peer suggestions, with no full collection, deck or workspace mutation yet.
+For each new or explicitly refreshed study, start with lightweight StockScans discovery: findCompany, getPeers, getThemeIndex and findCompaniesByTheme, plus the business overview of the named company where it helps framing. Check live schemas. Do not save scoping responses; collection fetches the approved material once. On timeout or 5xx retry once and check live provider health. If financial access fails or cannot be verified, stop and alert. Limit discovery to framing and peer suggestions, with no full collection, deck or workspace mutation yet.
 
 ### 1. Discuss the industry and diagnose its economics
 
@@ -87,7 +108,7 @@ Agree two universes separately. Name financial peers for comparable financial me
 
 Apply [capacity, profit pools and earnings changes](presentation-guide.md#capacity-profit-pools-and-earnings-changes) to every scope. Record applicable tests or reasons for an alternative. Identify prospective inputs at collection using the [record contract](../../shared/records.md). Calculating a forecast with code does not make it an actual.
 
-After confirmation and any authorised refresh, record both discussions in `processed/research_spec.json` following the guide. Keep `awaiting-scope-confirmation` while either scope or design is unresolved. Only preliminary discovery and explicitly authorised small connection/schema tests may precede confirmation. Once confirmed, proceed through collection, analysis and presentation without further routine approvals. Bring back a specific adjustment if evidence requires a material scope change or makes a required comparison misleading.
+After confirmation and any authorised refresh, record both discussions in `processed/research_spec.json` following the guide. Put the approved financial peers, by StockScans companyKey or NSE ticker, in soic_material.issuers. Keep `awaiting-scope-confirmation` while either scope or design is unresolved. Only preliminary discovery and explicitly authorised small connection/schema tests may precede confirmation. Once confirmed, proceed through collection, analysis and presentation without further routine approvals. Bring back a specific adjustment if evidence requires a material scope change or makes a required comparison misleading.
 
 Offer named peer additions/removals. Consider getThemeIndex, findCompaniesByTheme and getPeers as leads. Match actual economics and exposure. Confirm subgroup medians, mandatory versus optional metrics, sector-specific drivers, actual versus forecast cutoffs and explicit exclusions.
 
@@ -101,7 +122,7 @@ If live access fails or is lost during collection, stop the run immediately, inc
 
 ### Reuse evidence and calculations
 
-Apply the [shared SOIC and primary evidence protocol](../../shared/evidence.md) from discovery through delivery. Maintain coverage.csv across branches and representative firms. Each worker starts from relevant SOIC reasoning and tests it against original documents. All three independent reviewers check the matrix, missing counterevidence and final attribution. Pass the reconciled matrix with the approved data to the deck author. Run ../../shared/validate_research.py on the study folder at each gate.
+Apply the [shared evidence protocol](../../shared/evidence.md) as amended by the v5.4.0 industry workflow. coverage.csv spans branches and representative firms. It is merged from each owner's file. Each researcher starts from its routed reports, records a test, duplicate or exclude decision for every one and tests material claims against original documents. The pre-production reviewer checks the matrix, the routing, missing counterevidence and attribution. The presentation reviewer checks the export. Pass the reconciled matrix with the approved data to the producer. Run ../../shared/validate_research.py on the study folder at each gate.
 
 Keep source extraction and calculations with their owners. The lead adjudicates exceptions and the outline. Record new and reused functions and material rechecks alongside measured usage.
 
@@ -111,15 +132,11 @@ Give each public function a unique name, one-line definition with aliases and un
 
 ### Coverage before dispatch
 
-A successful response with no coverage for the first peer warrants a live check on another confirmed peer. If no representative statement can be verified, pause for a viable replacement. A functioning service with no data for one company is different from an outage. Test every agreed financial peer early. A missing supply-universe project is a coverage gap to bound separately. Use existing SOIC/StockScans reports and structured data first. Recover missing or stale company material from original exchange filings, issuer reports, presentations and calls. Preserve the source switch and definitions. For an isolated missing metric, show unavailable with reason, keep the comparable firm and adjust denominators visibly. If originals still cannot support a meaningful comparison, pause the affected work, show the missing evidence and propose named replacements with trade-offs. Wait for the user's choice. Never silently swap or drop a firm, especially an anchor candidate. Reconfirm changed scope, recheck coverage and recompute affected results. A failed service preflight never permits a fallback.
+A successful response with no coverage for the first peer warrants a live check on another confirmed peer. If no representative statement can be verified, pause for a viable replacement. A functioning service with no data for one company is different from an outage. The collect summary shows every peer's gaps early. A missing supply-universe project is a coverage gap to bound separately. Use existing SOIC/StockScans reports and structured data first. Recover missing or stale company material from original exchange filings, issuer reports, presentations and calls. Preserve the source switch and definitions. For an isolated missing metric, show unavailable with reason, keep the comparable firm and adjust denominators visibly. If originals still cannot support a meaningful comparison, pause the affected work, show the missing evidence and propose named replacements with trade-offs. Wait for the user's choice. Never silently swap or drop a firm, especially an anchor candidate. Reconfirm changed scope, recheck coverage and recompute affected results. A failed service preflight never permits a fallback.
 
-The lead owns coverage.csv for every question and segment under the shared evidence protocol. Assign one retrieval owner per source, with access to the same originals for everyone. Reuse adequate existing analysis after checking its applicability. Commission only missing work, updates, reconciliations and independent verification. No repeat downloads or parallel calls for identical data. If the connector is lead-only, the lead fetches once for the assigned owner. Workers return separate findings and source deltas, never concurrent edits to shared files or separate slide chapters.
+The lead owns the merged coverage.csv for every question and segment. routing.csv gives each report, deep dive section and broker note exactly one owner, with access to the same originals for everyone. Override a routing choice with `route_material.py route STUDY --assign SOURCE_OR_REPORT=OWNER`. Commission only missing work, updates, reconciliations and independent verification. No repeat downloads or parallel calls for identical data. Workers write only their own per-owner files and register sources through the locked helpers. They never make concurrent edits to shared files or write separate slide chapters.
 
-Dispatch with the confirmed brief, assigned gaps, shared evidence paths and [record contract](../../shared/records.md). Read the relevant role file before each assignment.
-
-- [Industry economics](economics.md) owns industry structure, official statistics and regulation.
-- [Financial analysis](financial.md) owns company filings, financial data, comparisons and common calculations.
-- [Competitive intelligence](outlook.md) owns company commentary, business models, outlook and external analyst research.
+Dispatch each agent with its brief from the team table, the study path and its owner name. Do not send this skill or the shared documents.
 
 ### 3. Collect evidence for the agreed questions
 
@@ -136,11 +153,11 @@ Prefer material published in the trailing 12 months for the current outlook. Old
 | Brokerage sector/thematic reports | Aim for 3–5 substantive openly accessible reports across different firms; outlook, forecasts and competing views. Count is a target, not a completion gate. |
 | Older sector initiations | Selectively retain clear explanations of industry structure, value chains and economics. |
 | Industry bodies, government and regulators | Latest relevant publications plus historical demand, production, capacity, trade and policy series. Select the appropriate Indian agencies/bodies for the actual industry. |
-| Representative companies | Latest annual report and recent investor presentations for the confirmed peers; roughly 3–5 is an orientation, not a cap. Include leading and representative business models across the value chain. |
-| Concalls | Latest two available quarterly calls for qualitative context; supplement only where the agreed trends or important claims need it. Obtain the financial series required for all agreed periods and comparators separately; two calls do not establish a two-year financial history. |
+| Representative companies | All SOIC written reports, segments and statements for the confirmed peers; roughly 3–5 peers is an orientation, not a cap. Include leading and representative business models across the value chain. Read annual reports and investor presentations only as page-level checks of material claims. |
+| Concalls | SOIC concall summaries for the last eight quarters of each peer and management interviews over the two-year window. Read transcript pages only for tested claims. Obtain financial series for all agreed periods and comparators separately. |
 | Credit-rating rationales | Latest available when informative for working capital, customer concentration, operating risks and expansion financing. |
 
-Use StockScans MCP as the primary structured-data source for financial histories, ratios, valuations and peer discovery; confirm the peer basket with the user rather than adopting the vendor list. Discover the actual tool schema, history, reporting basis, source references, freshness and limits. Do not assume advertised site capabilities are exposed identically through MCP. Test representative metrics against original filings before relying on consequential figures; calculate peer summaries deterministically and preserve inputs. Keep cached dated source responses to avoid duplicate calls, respect rate limits and stop repeated calls on exhaustion. If unavailable, follow the mandatory stop and alert rule above. Provider authentication and credentials stay outside the repository.
+Use StockScans MCP as the primary structured-data source for financial histories, ratios, valuations and peer discovery; confirm the peer basket with the user rather than adopting the vendor list. Discover the actual tool schema, history, reporting basis, source references, freshness and limits. Do not assume advertised site capabilities are exposed identically through MCP. Test representative metrics against original filings before relying on consequential figures; calculate peer summaries deterministically and preserve inputs. The collect helper caches dated responses, paces calls and stops on rate limits, expired authorisation or errors. If unavailable, follow the mandatory stop and alert rule above. Provider authentication and credentials stay outside the repository.
 
 Use public brokerage research pages, exchange filings, company IR pages, relevant agencies/industry associations and rating agencies. Search broadly enough to find contrary views. Prefer the original publisher and underlying filing for important numbers. Multiple reports repeating one forecast are not independent corroboration. Clearly distinguish management guidance and brokerage estimates from reported results and agent interpretation.
 
@@ -154,7 +171,7 @@ Test the initial diagnosis against the evidence. Explain what drives profitabili
 
 ### Research gate
 
-Where relevant, reconcile the bottom-up project calendar to independent industry totals and demand. Check where absolute profits, margins and capital returns differ, how they could shift and what could invalidate each earnings or valuation catalyst. Require executable calculations from all roles. Follow the v5.3 gates in [records](../../shared/records.md). Run the inputs check, then commission the [independent research reviewer](research-review.md) with original evidence and the merged findings. Resolve material findings through the owner and obtain rechecks before briefing the writer. Publish no claim that depends on an unresolved material conflict. Preserve unresolved uncertainties, competing interpretations and evidence limitations. Record review outcomes.
+Where relevant, reconcile the bottom-up project calendar to independent industry totals and demand. Check where absolute profits, margins and capital returns differ, how they could shift and what could invalidate each earnings or valuation catalyst. Require executable calculations from all roles. Follow the gate order of the v5.4.0 industry workflow. Run the inputs check, have the synthesis author pass the research and plan gates, then commission the [pre-production reviewer](review.md) to check the research and storyboard together against original evidence. Resolve material findings through the owner and obtain rechecks before briefing the producer. Publish no claim that depends on an unresolved material conflict. Preserve unresolved uncertainties, competing interpretations and evidence limitations. Record review outcomes.
 
 ## Stage 3 — Author and audit
 
@@ -162,7 +179,7 @@ Where relevant, reconcile the bottom-up project calendar to independent industry
 
 Use the [presentation handoff and coverage checks](presentation-guide.md#presentation-handoff-and-coverage-checks).
 
-Read the material sufficiently to explain the industry's economics, mechanisms, competing narratives and important limitations; a download or keyword sample alone does not justify a conclusion. Follow the presentation/metrics guide. Pass the confirmed brief and collected evidence to [the presentation skill](../investment-presentation/SKILL.md) for synthesis, exhibit extraction, evidence-linked chart captions and editable PowerPoint production. Pass the agreed industry or sub-industry as the primary subject and any candidate as a separate late case study. Require a knowledge map, a substantive standalone industry landscape and growth chapter, matching sections derived from its propositions, two-pass synthesis, visible resolution of material follow-up questions, a newcomer review and an independent investment review. Route genuine evidence gaps back to this workflow without silently starting a new collection. Keep collection and manual stage transitions here. Default editable diagrams/charts where practical. Do not substitute a hosted-only presentation without a PPTX deliverable.
+Read the material sufficiently to explain the industry's economics, mechanisms, competing narratives and important limitations; a download or keyword sample alone does not justify a conclusion. Follow the presentation/metrics guide. Pass the confirmed brief, approved storyboard, linked IDs and datasets to a fresh producer using [the presentation skill](../investment-presentation/SKILL.md) for exhibit extraction, evidence-linked chart captions and editable PowerPoint production. Pass the agreed industry or sub-industry as the primary subject and any candidate as a separate late case study. Require a knowledge map, a substantive standalone industry landscape and growth chapter, matching sections derived from its propositions, two-pass synthesis, visible resolution of material follow-up questions, a newcomer review and an independent investment review. Route genuine evidence gaps back to this workflow without silently starting a new collection. Keep collection and manual stage transitions here. Default editable diagrams/charts where practical. Do not substitute a hosted-only presentation without a PPTX deliverable.
 
 Create in `processed/`:
 
