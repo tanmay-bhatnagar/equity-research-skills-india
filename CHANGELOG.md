@@ -1,0 +1,57 @@
+# Changelog
+
+## 5.3.0 · 26 December 2026
+
+Adds adaptive segment tests, source-level reconciliation, dedicated synthesis, independent storyboard challenge, export parity, regression decisions, selective restarts and stage telemetry across both workflows. Older cycles stay intact.
+
+## 5.2.0 · 25 December 2026
+
+Both workflows require SOIC synthesis before delegation, isolate workers, assign extraction and checks by gap, reuse native PowerPoint helpers and report run-scoped token and source usage. Prior studies remain intact. Added a tested order book to revenue multiple for contract businesses.
+
+## 5.1.1 · 22 December 2026
+
+Enforce the five independent management verdicts and explain misplaced or unknown research check IDs.
+
+## 5.1.0 · 22 December 2026
+
+Both workflows share one coverage matrix, record and exhibit contracts and the same data-to-export checks. Company records include a commitment ledger. Coverage and commitment changes invalidate approvals. Word saves create missing directories. Use the complete bundle for new studies.
+
+## 5.0.0 · 22 December 2026
+
+All four skills now share calculations, evidence guidance, Word tools and slide audit. SOIC insights are reconciled with original disclosures. Company reviews combine management and governance, use separate research and export checks, and limit forward coverage to available published plans. Both discussion pages use Word. Optional post-investment theses retain quarterly updates in one file. Replace the entire previous package to keep helper paths consistent.
+
+## 4.0.2 · 22 December 2026
+
+Separated research and display hashes. Updated numeric formatting, decimal checks, grouped calculations, published scenarios, project deduplication, IST dates, chart audits, opening instructions and archive rollback handling.
+
+## 4.0.1 · 22 December 2026
+
+Made partial guidance coverage an explicit fallback in industry research, slide preparation and both reviews.
+
+## 4.0.0 · 22 December 2026
+
+Added a searchable, tested metric library and tiered reviews. New industry cycles use compact evidence records, source and export checks, dated outlook coverage and an industry-only presentation workflow. Archive refreshes now record lock ownership and verify integrity in two passes. Preserve earlier research packs unchanged.
+
+## 3.1.1 · 22 December 2026
+
+Industry research and presentation roles now explicitly exclude financial modelling. Retained two historical years, three forward years of sourced outlook, labelled inputs and code-based arithmetic.
+
+## 3.1.0 · 22 December 2026
+
+Industry research and slides now cover two historical and three forward years by default. Added supply-universe mapping, project calendars, profit migration, earnings sensitivities and status checks from source inputs to delivery records. For new packs follow the updated records.md fields. No company changes.
+
+## 3.0.0 · 22 December 2026
+
+Industry workflow now ends in a living discussion page. Added SOIC discovery, peer fallback, three research roles, two review gates, calculation and source checks, navigation audit and dependency-link handling. Company skill folders are unchanged.
+
+## 2.0.0 · 18 December 2026
+
+Added company research and standalone PowerPoint workflows with a two-year default, live StockScans checks, management delivery review, revenue flows and approval cleanup.
+
+## 1.1.0 · 18 December 2026
+
+Explicit deck approval now triggers cleanup of superseded generated versions in the active cycle. Retain the approved deck and supporting research.
+
+## 1.0.0 · 17 December 2026
+
+First portable release. Includes industry diagnosis and research design, a mandatory provider check, evidence-led PowerPoint production, linked appendix navigation, and separate review stages for Deep Research and the final dossier. The archive helper requires a marked research directory and defaults to preview.

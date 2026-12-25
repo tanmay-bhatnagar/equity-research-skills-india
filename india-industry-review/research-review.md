@@ -1,0 +1,11 @@
+# Independent research review before authoring
+
+Use fresh context and read the agreed specification and originals first. Identify what a new investor still could not explain. Trace every question and material segment to evidence. Look for omitted inconvenient findings, unreviewed sources, weak breadth, outdated SOIC conclusions and forecasts repeated as facts. Challenge the strongest inference and seek an explanation that would reverse it.
+
+Test issuer identity against document contents and destination, source fallbacks, basis, units, publication cutoff, latest prices, peer membership, cash versus accrual timing and double counting. Independently derive consequential calculations from source rows in separate code. Re-running the producer's script alone is insufficient. Reconcile competing numbers and document whether definitions explain a difference. Check sensitivity to outliers, missing data and composition.
+
+Record review.json research with the validated input hash. Verify tier assignments, promote any conclusion-driving calculation and batch independent checks for tier 3. For routine arithmetic inspect definitions, tests, denominators and validator results. For each finding state affected claim, evidence, materiality, owner, required correction and retest outcome. Block unresolved errors affecting interpretation, essential evidence or scope. For irreducible uncertainty qualify or remove the claim and retest the narrower conclusion. Return to the lead for resolution. Record limitations and explicit pass or blocked status. Do not author slides.
+
+Challenge omitted entrants, project duplicates, dates, incompatible capacity units, maintenance spend, displaced production, timing of ramps and demand assumptions. Recompute historical profit shares and disclosed totals. Reject invented forward rates, unsupported extrapolation and financial models. Do not demand a forecast to close a gap. Check segment eliminations and denominator stability. Trace input classifications recursively. Reject future inputs presented as observed, including in calculation files.
+
+Check that available shorter guidance periods were retained independently for each company, segment and metric. Flag invented years or a common cutoff that discards evidence.

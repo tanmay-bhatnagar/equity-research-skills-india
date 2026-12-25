@@ -1,0 +1,49 @@
+---
+name: company-investment-presentation
+description: Turn a supplied company evidence pack into a standalone editable PowerPoint for learning a listed business, its drivers, execution, risks and valuation. Use for company dossiers, slide revisions and approved-version cleanup without collecting research.
+---
+
+# Company PowerPoint dossier
+
+Follow the [v5.3.0 quality gates](../shared/quality.md) throughout. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Plan exhibits and question closure from approved segment economics before laying out slides. Require the independently challenged ghost deck before managed production. Compare the export with approved pages and baseline analyses. Reject unexplained losses, unpaired interpretations and bulk citations. Preserve approved work on selective reruns.
+
+Work offline from the supplied brief, evidence and financial tables. No prior industry report, provider access, other skill or existing deck required. For an approved-version cleanup go directly to the last section. For a fresh deck exclude prior slides, outlines and conclusions. Respect the confirmed peer set, scope and periods. Default to at most two years and eight quarters unless explicitly expanded. Flag stale, conflicting or missing sources. Send material evidence gaps back to the caller, never invent figures or search for new inputs. A connected research workflow retains its own live-provider gate.
+
+Use [shared execution](../shared/execution.md) sections PowerPoint production and Automatic reporting. Read the presentation section of the [shared evidence protocol](../shared/evidence.md). Work offline in fresh context from approved IDs. Reuse [the PowerPoint library](../shared/deck.py), pair SOIC reasoning with original evidence, and follow the [shared export contract](../shared/records.md). Return datasets and source links for independent review. Report usage through ../shared/usage.py once per run. Standalone builds must disclose missing checks and cannot claim a managed pass.
+
+## Develop the argument
+
+Read [exhibit rules](../shared/exhibits.md). Identify the economic question that best explains the evidence and test the strongest competing interpretation. Before layout, write a one-sentence answer, then a hierarchy of supporting conclusions with evidence, caveats and proposed exhibits. Read just the slide titles in sequence. They must explain the business and follow logically without the charts. Check each chapter independently supports its parent claim. Let the research determine the number, sequence and depth of branches and slides.
+
+Assume a reader new to the industry. After the cover give a detailed, chart-rich overview across as many pages as needed. Explain what customers buy, how the company earns, scale and mix, where it sits in the market, what changed, its returns and the major unresolved questions. Define unfamiliar terminology. Integrate numbers with labels, comparisons and interpretation. Avoid isolated KPI tiles, sales pitches and unexplained headline figures. Finish the overview with a map of the actual analytical questions. Repeat its numbering in chapter openers and navigation. Close each branch with its answer, remaining uncertainty and connection to the next. Revisit the same questions in synthesis.
+
+## Coverage tests, independent of chapter order
+
+- Teach the business through a representative transaction, customer economics, products, supply chain, competitive alternatives, pricing and regulation in each material geography. Separate peers from benchmarks. Explain relative economics and outliers.
+- Draw the driver tree appropriate to this business. Connect observed operating changes to revenue, margins, reported EPS, returns, reinvestment and cash. Show comparable QoQ and YoY changes, bases, units and denominators. Respect actual reporting intervals. Explain changes in scale, mix, acquisitions and accounting. Show what changed over the window and where management commentary and financial evidence diverge.
+- Trace strategy, ownership and capital allocation into results. Use a management timeline and commitment ledger with dated original and revised targets, outcomes, external dependencies, independent verdict and provider view. Investigate governance and accounting issues with financial trends, mitigating evidence and company responses. Label allegations and unresolved questions carefully.
+- Use the heading **Growth Catalysts**. Show how each major opportunity progresses to realised revenue, incremental profit and cash. Explain timing, prerequisites, capital intensity, execution risks and measurable milestones. Separate committed work from aspirations.
+- Compare observed valuation history and peers at a consistent price date and share basis. Explain evidenced market expectations qualitatively. No proprietary forecasts or financial models. Show what would have to be true and what could disprove it. Separate facts, guidance, estimates and analytical judgement. Never imply a user position or issue an unsolicited recommendation.
+- Conclude with evidence for and against the provisional case, differences from evidenced market expectations, falsifiers, quarterly monitorables and discussion questions. Only the research workflow handles an explicitly requested post-investment thesis. Insert a dedicated **Appendix — reference material** divider before reference pages, with a linked contents list, distinct numbering and links back. Keep core explanations in the main story.
+
+## Revenue flows and exhibits
+
+Prioritise a Sankey showing sources of revenue and, where meaningful, the flow through costs to profit. Tie one period, basis and currency to the statements. Use mutually exclusive inflows, proportional widths, explicit amounts and percentages, a key, and a supporting input table. Reconcile every node before rounding. Disclose eliminations, non-operating items, signs, losses and rounding. Use separate views for overlapping geography, segment and customer dimensions. Never sum orders with sales or subsidiaries with consolidated totals. If an allocation is unknown, use a labelled residual only when arithmetically valid. Otherwise pair a qualitative product map with a verified split or bridge. Choose another chart when a Sankey would obscure the economics.
+
+Prefer editable charts, tables and grouped vector shapes. Provide underlying numbers for custom diagrams. Use bridges for reconciled change, small multiples for comparable drivers and timelines for milestones. Explain the remainder of every allocation and answer material follow-up questions on-page or at an explicit destination. No arbitrary slide limit.
+
+When material, show a project calendar by phase, separating two years of actuals from disclosed milestones up to three years forward. Show capex, funding, utilisation and execution dependencies only as supported. Stop each series at its last disclosure. No invented ramp. Separate published plans, assumptions and forecasts visibly down to underlying chart data.
+
+## Production and review
+
+Number figures continuously. Name caption shapes Caption N with visible Figure N. text. Use Heading shapes or title placeholders for the APPENDIX divider and APPENDIX — subsection titles. When supporting pages exist, link overview and synthesis to the divider, divider to first reference and each reference back. Omit divider and links when absent. Verify actual slide numbers after saving.
+
+Use available PowerPoint authoring and rendering tools. Deliver an editable PPTX at the requested path. Maintain a slide-to-evidence map and keep supporting research. Every page, including dividers, needs precise visible source labels and usable document/page or table locators. Each figure needs its own explanatory caption and attribution. Apply the linked exhibit rules to borrowed and original charts. Inspect every rendered page for legibility, clipping, misleading scales, legends and caption alignment. Test links and chapter navigation. Challenge the two opening content slides for clarity and depth. Validate the file with the host validator and run python3 ../shared/presentation_audit.py DECK.pptx --appendix N (or --no-appendix) relative to this folder. Manually check custom diagrams, calculations and citation support beyond the automated checks. Repair failures and disclose any unchecked items. Deliver for review and stop.
+
+## Approval and cleanup
+
+Treat approval of a specific finished deck as the trigger to clean up automatically in that turn. Praise, silence, approval of scope or a request for revisions do not qualify. If the version is ambiguous, clarify before deleting. Keep the last approved deck until its replacement is approved. Approval alone never starts another research stage.
+
+1. Record the approved path, SHA-256 and approval date in the active cycle or delivery record. Verify the file opens and trace its links, notes, evidence register, calculations and rebuild dependencies. Stop cleanup if the approved copy or essential support cannot be verified.
+2. Within this subject, deliverable and active cycle only, delete superseded generated decks, rejected exports, intermediate renders, obsolete indexes and build files proven exclusive to discarded versions. Keep the approved deck, its supporting research, validation and reproducibility files. Preserve all originals, user edits, shared inputs, other deliverables, nested research and archives. Never follow symlinks or infer disposal from timestamps or extensions. Retain uncertain items and flag them.
+3. Reconcile active indexes and cycle paths, preserve historical logs, verify the approved hash and local dependencies again and report removals and exceptions. Repeated approval of the same version is a no-op after successful cleanup.
