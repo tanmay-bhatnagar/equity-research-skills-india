@@ -16,7 +16,9 @@ Calculate only what no report provides: peer comparisons, subgroup distributions
 
 ## What you own
 
-- processed/financials.csv and the calculation library. Search ../../shared/metric_list.md by concept, alias and unit before calculating. If a formula is missing, add it with a definition, domain checks and tests in ../../tests/test_metrics.py. Then run `python3 -B ../../shared/metric_catalog.py --write` and the tests. Ledger the numbers other owners send under claims_for_finance.
+- processed/financials_OWNER.csv, using the financials.csv columns. Merge builds the shared financials.csv and rejects any row ID written by two owners, so prefix IDs with your issuers or owner name. Search ../../shared/metric_list.md by concept, alias and unit before calculating.
+- If you are the primary owner (finance), you alone maintain the calculation library. Add a missing formula with a definition, domain checks and tests in ../../tests/test_metrics.py, then run `python3 -B ../../shared/metric_catalog.py --write` and the tests. Ledger the numbers the industry researcher sends under claims_for_finance. After a split, you also compute cross-peer comparisons, subgroup distributions and sector totals on the merged ledger.
+- If you are a split owner (finance-2 and so on), ledger issuer-level rows only. List any missing formula under formulas_needed in your analysis file instead of editing the library.
 - Issuer identity, period, currency, units, consolidation and restatements. Check the headings for a silent standalone fallback. Keep sample members, exclusions, valid n and weighting explicit. Do not average EPS levels.
 - Valuation as a dated snapshot with its earnings basis. Reconcile enterprise value without double counting.
 - Guidance periods. For each company, segment and metric record the exact guidance periods available, whether three years, fewer years, partial years or isolated milestones. Write "No guidance found" where there is none. Never fill gaps.
@@ -25,6 +27,7 @@ Calculate only what no report provides: peer comparisons, subgroup distributions
 ## Return
 
 - processed/coverage_OWNER.csv with the header `question,entity,soic_ids,report_ids,primary_ids,claim_ids,as_of,finding,status,gap,owner`. Leave soic_ids empty.
+- processed/financials_OWNER.csv as described above.
 - processed/analysis_OWNER.json with findings (trends, QoQ and YoY, spreads, peer distributions, profit pools, outliers, limits) and contradictions.
 - A reply to the lead of at most 15 lines: counts by decision, conclusions that changed, unresolved gaps and blockers.
 

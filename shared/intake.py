@@ -13,13 +13,22 @@ def require(ok, error):
 def material(spec, cycle, sources, matrix, base, final=False):
     """v5.4.0 industry intake: SOIC written material per issuer, routed to one owner each."""
     import quality
-    from route_material import load_routes
+    from route_material import load_routes, routable, windows
     m = spec['soic_material']
     require(cycle['provider_check']['status']=='live' and spec.get('confirmation'), 'Confirm scope and live provider first')
     catalog = {r['id']:r for r in sources}
-    require(not any(r['source_type']=='soic_session' for r in sources), 'v5.4.0 industry studies use SOIC written material, not video sessions')
+    education = quality.education(spec, catalog)
     require(isinstance(m.get('issuers'),list) and m['issuers'] and set(m['issuers'])==set(m.get('reports',{})),
             'Report coverage differs from approved issuer list')
+    expected = windows(spec)['quarters']
+    for entity in m['issuers']:
+        calls = m.get('concalls',{}).get(entity)
+        require(isinstance(calls,dict) and len(calls)==expected, f'{entity} concall quarters unverified: expected {expected}')
+        for quarter, value in calls.items():
+            row = catalog.get(value,{})
+            require((isinstance(value,str) and value.startswith('gap:') and value[4:].strip()) or (row.get('issuer')==entity and
+                    ((row['source_type']=='stockscans_report' and 'concallSummary' in row['title']) or row['source_type']=='transcript')),
+                    f'{entity} {quarter} concall missing or unexplained')
     for entity, types in m['reports'].items():
         for name in MATERIAL:
             value = types.get(name)
@@ -29,7 +38,7 @@ def material(spec, cycle, sources, matrix, base, final=False):
                     and catalog[k]['issuer']==entity and name in catalog[k]['title'] for k in ids)),
                     f'{entity} {name} missing, mislabelled or unexplained')
     routes = load_routes(base)
-    unrouted = {k for k,r in catalog.items() if r['source_type'] in ('stockscans_report','broker')} - routes.keys()
+    unrouted = {k for k,r in catalog.items() if routable(r)} - routes.keys()
     require(not unrouted, 'Run route_material.py for '+', '.join(sorted(unrouted)))
     path = base/'intelligence.json'
     packet = json.loads(path.read_text()) if path.exists() else {}
@@ -42,7 +51,8 @@ def material(spec, cycle, sources, matrix, base, final=False):
             jobs.setdefault(route['owner'],[]).append(dict(source=sid,task='extract',report=route['report'],issuer=route['issuer'],path=route['path']))
     for row in matrix:
         require(all(row[x].strip() for x in ('entity','question','owner','finding')), 'Incomplete intake row')
-        require(not row['soic_ids'].strip(), 'Leave soic_ids empty: v5.4.0 uses no SOIC sessions')
+        for sid in filter(None, map(str.strip,row['soic_ids'].split('|'))):
+            require(sid in education and catalog[sid]['read_status']=='reviewed', 'soic_ids accepts only reviewed educational lookups: '+sid)
         for sid in filter(None, map(str.strip,row['report_ids'].split('|'))):
             require(catalog.get(sid,{}).get('source_type')=='stockscans_report' and catalog[sid]['read_status']=='reviewed', 'Wrong or unread source '+sid)
         if not row['report_ids'].strip():

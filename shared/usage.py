@@ -93,6 +93,45 @@ def report(cycle, sources, slides, logs, through):
                 measured_subtotal=subtotal,source_counts=groups,slides=len(slides),
                 provider_calls=cycle.get('provider_calls'),source_cache_hits=cycle.get('source_cache_hits'))
 
+STEPS='retrieved retrieval_gaps extracted selected_for_testing verified synthesised cited_main cited_appendix duplicate excluded'.split()
+def funnel(base,data,synth,slides,stops,out):
+    """Retrieved → extracted → selected for testing → verified in synthesis → synthesised → presented, per report type."""
+    from route_material import load_routes
+    main=set(out.get('main_cited',[])) if stops else {k for p in slides for k in p['sources']}
+    appendix=set(out.get('appendix_cited',[]))
+    rows={}
+    def row(report): return rows.setdefault(report,dict.fromkeys(STEPS,0))
+    for sid,route in load_routes(base).items():
+        x=data.get(sid,{});r=row(route['report'])
+        results=[y.get('tests',{}).get(sid,{}).get('result') for y in synth.values()]
+        r['retrieved']+=1
+        r['extracted']+=int(sid in data)
+        r['selected_for_testing']+=int(x.get('decision')=='test')
+        r['verified']+=int(any(v in ('supports','conflicts','qualifies') for v in results))
+        r['synthesised']+=int(any(sid in y.get('intelligence',[]) for y in synth.values()))
+        r['duplicate']+=int(x.get('decision')=='duplicate')
+        r['excluded']+=int(x.get('decision')=='exclude')
+        r['cited_main']+=int(sid in main)
+        r['cited_appendix']+=int(sid in appendix)
+    spec=base/'research_spec.json'
+    m=json.loads(spec.read_text()).get('soic_material',{}) if spec.is_file() else {}
+    for types in m.get('reports',{}).values():
+        for report,v in types.items():
+            row(report)['retrieval_gaps']+=int(isinstance(v,str) and v.startswith('gap:'))
+    for types in m.get('partial',{}).values():
+        for report,reasons in types.items(): row(report)['retrieval_gaps']+=len(reasons)
+    return rows
+
+def calibration(base,roles):
+    """Routed bytes against measured input tokens per researcher, to tune the routing budget."""
+    from route_material import load_routes
+    size={}
+    for r in load_routes(base).values(): size[r['owner']]=size.get(r['owner'],0)+int(r['bytes'])
+    tokens={x['role']:x['tokens'] for x in roles if x['tokens']}
+    return {o:dict(routed_bytes=b,input_tokens=tokens[o]['input_tokens'] if o in tokens else None,
+                   bytes_per_input_token=round(b/tokens[o]['input_tokens'],3) if o in tokens and tokens[o]['input_tokens'] else None)
+            for o,b in size.items()}
+
 def main(argv=None):
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('study',type=Path)
@@ -143,20 +182,8 @@ def main(argv=None):
                 out['main_cited']=sorted({k for p in slides[:stops[0]-1] for k in p['sources'] if k in data})
                 out['appendix_cited']=sorted({k for p in slides[stops[0]-1:] for k in p['sources'] if k in data})
             if (base/'routing.csv').is_file():
-                from route_material import load_routes
-                main=set(out.get('main_cited',[]))|({k for p in slides for k in p['sources']} if not stops else set())
-                appendix=set(out.get('appendix_cited',[]))
-                funnel={}
-                for sid,route in load_routes(base).items():
-                    x=data.get(sid,{})
-                    row=funnel.setdefault(route['report'],dict.fromkeys('routed extracted tested duplicate excluded cited_main cited_appendix'.split(),0))
-                    row['routed']+=1
-                    row['extracted']+=int(sid in data)
-                    for d,k in (('test','tested'),('duplicate','duplicate'),('exclude','excluded')):
-                        row[k]+=int(x.get('decision')==d)
-                    row['cited_main']+=int(sid in main)
-                    row['cited_appendix']+=int(sid in appendix)
-                out['material_funnel']=funnel
+                out['material_funnel']=funnel(base,data,synth,slides,stops,out)
+                out['routing_calibration']=calibration(base,out['roles'])
     path=base/'usage.json'
     if path.is_symlink():
         raise ValueError('Linked usage output')

@@ -4,7 +4,7 @@ You receive this brief, the study path, your owner name (industry, or industry-2
 
 ## Your material
 
-Run `python3 -B ../../shared/intake.py STUDY --owner OWNER`. It lists the sources routed to you: business overviews, growth catalysts, non-financial deep dive sections, concall summaries, management interviews and broker notes, plus any checks or coverage gaps assigned to you. Read each listed file once. Do not open material routed to finance. Cite its ID when you need it.
+Run `python3 -B ../../shared/intake.py STUDY --owner OWNER`. It lists the sources routed to you: business overviews, growth catalysts, non-financial deep dive sections, concall summaries by quarter, transcript pages recovering truncated quarters, management interviews and broker notes, plus any checks or coverage gaps assigned to you. Quarter-level gaps are in soic_material.concalls and partial gaps in soic_material.partial. Treat them as known limits, not as material to fetch again. Read each listed file once. Do not open material routed to finance. Cite its ID when you need it.
 
 ## Extract once, without redoing the reports
 
@@ -21,15 +21,17 @@ The reports are the starting analysis. Cite their conclusions instead of restati
 - Industry structure and value chain. Cover customers, product flows, substitutes, imports, bargaining power and where margins accrue. Explain one representative transaction from first principles. Separate total market, addressable demand and listed-company exposure.
 - Official statistics, regulators and industry bodies. Reconcile market definitions, fiscal calendars, stocks versus flows and forecast vintages. Choose drivers from the economics, for example capacity × utilisation × yield for a producer. Test cyclical against structural explanations.
 - Outlook and competition. Compare peers on mix, customers, position, real advantages and dependencies. Compare management commentary on the same topics and periods. Separate signed work from aspiration, price from volume and one-offs from repeat demand.
-- Supply and projects. Own processed/projects.csv. Track original and revised schedules, funding and ramp evidence, including private entrants and material foreign competition. Reconcile projects against independent supply totals and published demand over the three forward years without forecasting output.
+- Supply and projects. Write processed/projects_OWNER.csv; merge builds the shared projects.csv. Track original and revised schedules, funding and ramp evidence, including private entrants and material foreign competition. Reconcile projects against independent supply totals and published demand over the three forward years without forecasting output.
 - Broker research. Find 3 to 5 openly accessible reports from different firms, including contrary views. Save each one under raw/ and register it with `python3 -B ../../shared/route_material.py add STUDY raw/FILE --id ID --title "..." --publisher "..." --source-type broker --issuer NA --url URL --publication-date YYYY-MM-DD`. Then run `python3 -B ../../shared/route_material.py route STUDY` and extract the note like any other routed source. Count syndicated notes once.
 
 Register official data the same way with its own source type and `--reviewed`.
 
+Optional education. If the written reports leave an important industry mechanism unexplained, run one targeted lesson search: `python3 -B ../../shared/stockscans_fetch.py educate STUDY --question QUESTION --reason "which reports were checked and what they leave unexplained" --query "..."`. Extract the result like any routed source and cite it in soic_ids. It is an analyst's teaching view, never company evidence. Never search routinely.
+
 ## Return
 
-- processed/coverage_OWNER.csv with the header `question,entity,soic_ids,report_ids,primary_ids,claim_ids,as_of,finding,status,gap,owner`. Write one row per question and entity you cover and leave soic_ids empty. Status is supported, qualified, contradicted, unresolved or inapplicable. Explain any missing report, qualification or exclusion in gap.
-- processed/analysis_OWNER.json with findings (market boundary, drivers, value chain and profit-pool inputs, player profiles, disagreement matrix, timelines, leading indicators, contrary cases) and contradictions. Put each number finance must ledger under claims_for_finance, with source ID, locator, period, unit and value. Finance alone writes financials.csv.
+- processed/coverage_OWNER.csv with the header `question,entity,soic_ids,report_ids,primary_ids,claim_ids,as_of,finding,status,gap,owner`. Write one row per question and entity you cover. soic_ids holds only educational lookups, otherwise empty. Status is supported, qualified, contradicted, unresolved or inapplicable. Explain any missing report, qualification or exclusion in gap.
+- processed/analysis_OWNER.json with findings (market boundary, drivers, value chain and profit-pool inputs, player profiles, disagreement matrix, timelines, leading indicators, contrary cases) and contradictions. Put each number finance must ledger under claims_for_finance, with source ID, locator, period, unit and value. The primary finance owner ledgers them.
 - A reply to the lead of at most 15 lines: counts by decision, conclusions that changed, unresolved gaps and blockers. Never paste ledgers.
 
 No financial modelling or numerical forecasts. Label every forward claim by author and date. Work at High effort at most and do not delegate. If StockScans fails, stop and report the exact error. Do not retry repeatedly.

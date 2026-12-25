@@ -1,6 +1,6 @@
 # Research and presentation execution
 
-For new managed cycles apply [v5.3 quality gates](quality.md) including intelligence, research, storyboard and delivery. This extends the record requirements below. Industry cycles on v5.4.0 follow the v5.4.0 industry workflow in [quality](quality.md) where it differs: no SOIC sessions, soic_material instead of soic_discovery, a thin lead and one pre-production reviewer.
+For new managed cycles apply [v5.3 quality gates](quality.md) including intelligence, research, storyboard and delivery. This extends the record requirements below. Industry cycles on v5.4.0 follow the v5.4.0 industry workflow in [quality](quality.md) where it differs: no routine SOIC sessions, soic_material instead of soic_discovery, a thin lead and one pre-production reviewer.
 
 Read only the current phase. Use version 5.3.0 for new company cycles and 5.4.0 for new industry cycles. Existing cycles keep their records. Do not migrate prior evidence, run a study or trigger a user handoff merely because a skill changed.
 

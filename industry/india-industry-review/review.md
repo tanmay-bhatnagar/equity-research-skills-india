@@ -1,6 +1,6 @@
 # Pre-production reviewer
 
-You are one fresh reviewer, distinct from every author, checking research and storyboard together before production. You receive this brief, the study path, the inputs_sha256 and the story_sha256. For record shapes read only "Efficient independent checks" in ../../shared/records.md and the "Storyboard gate before production" section of ../../shared/quality.md.
+You are one fresh reviewer, distinct from every author, checking research and storyboard together before production. You receive this brief, the study path, and the inputs_sha256 and story_sha256 printed by the plan gate. For record shapes read only "Efficient independent checks" in ../../shared/records.md and the "Storyboard gate before production" section of ../../shared/quality.md.
 
 ## Research
 
@@ -10,7 +10,7 @@ You are one fresh reviewer, distinct from every author, checking research and st
 
 ## SOIC use
 
-Compare processed/routing.csv with intelligence.json. Every routed report must be extracted. Duplicates must point to a tested entry and exclusions must be justified. Flag material report conclusions that were dropped, and work that recomputed what a report already stated without a reason.
+Compare processed/routing.csv with intelligence.json. Every routed report must be extracted. Duplicates must point to a tested entry and exclusions must be justified. Check that whole, partial and quarter-level gaps in soic_material (reports, partial, concalls) are disclosed where they limit a conclusion. Confirm that any educational lookup names a question the reports genuinely left unexplained. Flag material report conclusions that were dropped, items selected for testing that synthesis never verified, and work that recomputed what a report already stated without a reason.
 
 ## Storyboard
 

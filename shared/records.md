@@ -1,6 +1,6 @@
 # Shared evidence contract
 
-For new managed cycles apply [v5.3 quality gates](quality.md) including intelligence, research, storyboard and delivery. This extends the record requirements below. Industry cycles on v5.4.0 replace soic_discovery with soic_material, add processed/routing.csv and per-owner intelligence, coverage and analysis files, and use the gate order in the v5.4.0 industry workflow of [quality](quality.md).
+For new managed cycles apply [v5.3 quality gates](quality.md) including intelligence, research, storyboard and delivery. This extends the record requirements below. Industry cycles on v5.4.0 replace soic_discovery with soic_material, add periods.collection, processed/routing.csv and per-owner intelligence, coverage, analysis, financials and projects files merged into the shared records, and use the gate order in the v5.4.0 industry workflow of [quality](quality.md).
 
 Use these names for new industry and company work. Preserve earlier cycles intact. Paths in records are relative to the current industry or stock directory. All record files live under processed/. Use UTF-8 CSV with quoted fields as needed. Use NA with an explanation only where a field genuinely does not apply. Never invent unknown dates, verification, worker identities or source values.
 

@@ -270,7 +270,8 @@ def check(root, gate):
     if modern:
         inputs.append('processed/intelligence.json')
         items=load('intelligence')
-        findings=quality.synthesis(spec,c,sources,items,analysis,claims)
+        if lean and gate=='inputs': quality.intelligence(spec,c,sources,items,root)
+        else: findings=quality.synthesis(spec,c,sources,items,analysis,claims)
     research={k:v for k,v in analysis.items() if k!='datasets'}
     datasets_hash=hashlib.sha256(json.dumps(analysis.get('datasets',{}),sort_keys=True).encode()).hexdigest()
     fingerprint=hashlib.sha256(json.dumps([c['cycle_id'],scope,c.get('company'),research,dependencies,[(p,digest(local(p))) for p in sorted(set(inputs))]],sort_keys=True).encode()).hexdigest()

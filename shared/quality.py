@@ -75,13 +75,23 @@ def plan(c):
     need(len({x['gap'] for x in c['fetches']})==len(c['fetches']),'Duplicate gap assignment')
     return phases[phases.index(start):]
 
+def education(spec,sources):
+    """v5.4.0: SOIC sessions only as optional targeted lookups tied to a question the written reports leave unexplained."""
+    entries=spec.get('soic_material',{}).get('education',[])
+    allowed=set()
+    for e in entries:
+        words(e,'reason query source')
+        need(e.get('question') in spec['questions'] and len(e['reason'].split())>=6,'Explain why the reports were insufficient for '+e['source'])
+        allowed.add(e['source'])
+    sessions={k for k,v in sources.items() if v['source_type']=='soic_session'}
+    need(sessions<=allowed,'v5.4.0 uses SOIC sessions only as documented educational lookups: '+', '.join(sorted(sessions-allowed)))
+    return allowed
+
 def intelligence(spec,c,sources,items,root=None,partial=False):
     plan(c)
     branches=framework(spec)
-    kinds=('stockscans_report','broker') if lean(c) else ('stockscans_report','soic_session','broker')
-    if lean(c):
-        need(not any(v['source_type']=='soic_session' for v in sources.values()),
-             'v5.4.0 industry studies use SOIC written material, not video sessions')
+    kinds=('stockscans_report','soic_session','broker')
+    if lean(c): education(spec,sources)
     required={k for k,v in sources.items() if v['source_type'] in kinds and v['read_status']=='reviewed'}
     if not partial:
         need(required<=items.keys(),'Missing individual extraction '+str(sorted(required-items.keys())))

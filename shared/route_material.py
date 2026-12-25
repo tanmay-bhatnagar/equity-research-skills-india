@@ -9,11 +9,27 @@ IST=timezone(timedelta(hours=5,minutes=30))
 FIELDS='source_id issuer report owner path bytes'.split()
 REPORT_KEYS=('businessOverview','growthCatalysts','guidance','forensic','deepDive','concallSummary','managementInterviews','segments')
 OWNERS={'forensic':'finance','guidance':'finance','segments':'finance','businessOverview':'industry','growthCatalysts':'industry',
-        'deepDive':'industry','concallSummary':'industry','managementInterviews':'industry','broker':'industry'}
+        'deepDive':'industry','concallSummary':'industry','concallRecovery':'industry','managementInterviews':'industry',
+        'broker':'industry','education':'industry'}
 FINANCIAL_SECTION=re.compile(r'financ|revenue|margin|balance sheet|cash|capital|working|accounting|forensic|valuation|return',re.I)
+WINDOWS={'annual_years':1,'quarters':1,'baseline_quarters':0,'transcript_pages':0}
 
 def require(ok,msg):
     if not ok: raise ValueError(msg)
+
+def windows(spec):
+    """Collection windows confirmed in research_spec.json periods.collection. No silent defaults."""
+    from datetime import date
+    w=spec['periods'].get('collection')
+    require(isinstance(w,dict),'Record periods.collection: annual_years, quarters, baseline_quarters, from, transcript_pages')
+    for k,low in WINDOWS.items():
+        require(type(w.get(k)) is int and w[k]>=low,'periods.collection.'+k)
+    require(date.fromisoformat(w['from'])<=date.fromisoformat(spec['cutoff']),'periods.collection.from after cutoff')
+    return w
+
+def routable(row):
+    return row['source_type'] in ('stockscans_report','broker','soic_session') or \
+        (row['source_type']=='transcript' and 'concall transcript' in row['title'])
 
 def columns():
     from validate_research import SOURCES
@@ -62,7 +78,8 @@ def load_routes(base):
     return {r['source_id']:r for r in read_rows(Path(base)/'routing.csv')}
 
 def report_of(row):
-    if row['source_type']=='broker': return 'broker'
+    special={'broker':'broker','soic_session':'education','transcript':'concallRecovery'}
+    if row['source_type'] in special: return special[row['source_type']]
     return next((k for k in REPORT_KEYS if k in row['title']),'other')
 
 def base_owner(row,report):
@@ -78,7 +95,7 @@ def route(study,assign=(),budget=600000):
 
 def _route(study,assign,budget):
     base=study/'processed'
-    sources=[r for r in read_rows(base/'source_register.csv') if r['source_type'] in ('stockscans_report','broker')]
+    sources=[r for r in read_rows(base/'source_register.csv') if routable(r)]
     existing=load_routes(base)
     overrides=dict(x.split('=',1) for x in assign)
     fresh={}
@@ -141,6 +158,7 @@ def merge(study):
             analysis['findings'][f.stem.split('_',1)[1]]=part.get('findings',part)
             analysis['contradictions']=[x for x in analysis.get('contradictions',[]) if x.get('owner')!=f.stem.split('_',1)[1]]+part.get('contradictions',[])
         a.write_text(json.dumps(analysis,indent=1,ensure_ascii=False)+'\n')
+        tables={name:merge_table(base,name,key) for name,key in (('financials','id'),('projects','claim_id'))}
         reg=base/'source_register.csv'
         sources=read_rows(reg)
         for r in sources:
@@ -149,7 +167,20 @@ def merge(study):
     outstanding={}
     for k,x in load_routes(base).items():
         if k not in items: outstanding.setdefault(x['owner'],[]).append(k)
-    return dict(extracted=len(items),coverage_rows=len(rows),outstanding={k:len(v) for k,v in outstanding.items()})
+    return dict(extracted=len(items),coverage_rows=len(rows),outstanding={k:len(v) for k,v in outstanding.items()},**tables)
+
+def merge_table(base,name,key):
+    """Owners write NAME_OWNER.csv; the shared NAME.csv is rebuilt from them. One owner per row ID."""
+    parts=sorted(base.glob(name+'_*.csv'))
+    if not parts: return None
+    cols,rows,owner=[],{},{}
+    for f in parts:
+        for r in read_rows(f):
+            cols+=[c for c in r if c not in cols]
+            require(r[key] not in owner,f'{name} {r[key]} written by both {owner.get(r[key])} and {f.name}')
+            owner[r[key]]=f.name;rows[r[key]]=r
+    write_rows(base/(name+'.csv'),cols,list(rows.values()))
+    return len(rows)
 
 def mark(study,ids):
     base=Path(study)/'processed'
