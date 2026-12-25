@@ -1,6 +1,8 @@
 """Offline acceptance suite. Fixtures are fictional. No collection or deck production."""
-import unittest, tempfile, json, hashlib
+import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
+import unittest, tempfile, json, hashlib
 from copy import deepcopy
 import quality as q
 from intake import check, REPORTS

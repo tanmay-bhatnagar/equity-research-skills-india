@@ -5,13 +5,13 @@ description: Synthesize an existing industry research pack into an editable, evi
 
 # Investment presentation
 
-Follow the [v5.3.0 quality gates](../shared/quality.md) throughout. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Plan exhibits and question closure from approved segment economics before laying out slides. Require the independently challenged ghost deck before managed production. Compare the export with approved pages and baseline analyses. Reject unexplained losses, unpaired interpretations and bulk citations. Preserve approved work on selective reruns.
+Follow the [v5.3.0 quality gates](../../shared/quality.md) throughout. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Plan exhibits and question closure from approved segment economics before laying out slides. Require the independently challenged ghost deck before managed production. Compare the export with approved pages and baseline analyses. Reject unexplained losses, unpaired interpretations and bulk citations. Preserve approved work on selective reruns.
 
 Start from the supplied brief, evidence register, source documents and financial extracts. Preserve the agreed audience, scope, reporting periods, exclusions, output path and stage. Use no network, data-provider queries or new collection. On a fresh build, exclude prior slides, outlines, scripts, artwork, chat conclusions and prior recommendations from the evidence set. Preserve exports through review. Handle explicit deck approval using the cleanup procedure below. If evidence is missing, narrow the claim and identify the gap. Return to the caller after delivery.
 
 Use this skill only for industry education. Explain economics, value capture and competing explanations in a self-contained, top-down primer. Route company assessments to the separate company workflow.
 
-Use [shared execution](../shared/execution.md) sections PowerPoint production and Automatic reporting. Read the presentation section of the [shared evidence protocol](../shared/evidence.md). Work offline in fresh context from approved IDs. Reuse [the PowerPoint library](../shared/deck.py), pair SOIC reasoning with original evidence, and follow the [shared export contract](../shared/records.md). Return datasets and source links for independent review. Report usage through ../shared/usage.py once per run. Standalone builds must disclose missing checks and cannot claim a managed pass.
+Use [shared execution](../../shared/execution.md) sections PowerPoint production and Automatic reporting. Read the presentation section of the [shared evidence protocol](../../shared/evidence.md). Work offline in fresh context from approved IDs. Reuse [the PowerPoint library](../../shared/deck.py), pair SOIC reasoning with original evidence, and follow the [shared export contract](../../shared/records.md). Return datasets and source links for independent review. Report usage through ../../shared/usage.py once per run. Standalone builds must disclose missing checks and cannot claim a managed pass.
 
 ## Storytelling using numbers
 
@@ -45,7 +45,7 @@ Carry the numbered overview questions through visible chapter boundaries, sectio
 
 ## Show how the industry could change
 
-Use the approved windows, defaulting to two historical years and three forward years. Confirm exact dates in the brief. Assess [expansion, profit pools and earnings exhibits](../shared/exhibits.md#expansion-profit-pools-and-earnings-exhibits) before storylining. Include supported material findings where they answer the overview questions. Adapt the treatment to the sector and evidence. Explain omissions, avoid fixed slide quotas and keep the candidate in its own late application. If the pack lacks inputs, return the gap to the lead or label it unknown in offline work. Do not build even a partial forecast. A dated announcement or a qualitative explanation of uncertainty is sufficient.
+Use the approved windows, defaulting to two historical years and three forward years. Confirm exact dates in the brief. Assess [expansion, profit pools and earnings exhibits](../../shared/exhibits.md#expansion-profit-pools-and-earnings-exhibits) before storylining. Include supported material findings where they answer the overview questions. Adapt the treatment to the sector and evidence. Explain omissions, avoid fixed slide quotas and keep the candidate in its own late application. If the pack lacks inputs, return the gap to the lead or label it unknown in offline work. Do not build even a partial forecast. A dated announcement or a qualitative explanation of uncertainty is sufficient.
 
 Treat evidence status as part of each value. Preserve it in the slide title or local label, legend, table headings, captions, notes, source data and embedded workbooks. Label even a direct quotation of management's projection as guidance. A forecast made in a past year remains a forecast. Keep revisions and realised outcomes distinct. Require the final reviewer to compare the saved PPTX to the underlying labelled data.
 
@@ -65,9 +65,9 @@ After export, verify the transition, visible labels, page ranges and link destin
 
 ## Build and attribute exhibits
 
-Read [Exhibit and evidence rules](../shared/exhibits.md). Use the host presentation tools for editable PowerPoint production, rendering and validation. If unavailable, explain which capability is missing. Resolve shared helpers relative to this skill folder. Create a fresh editable PowerPoint with a consistent grid, restrained accent, high contrast and readable source band. Use native chart data, tables and labelled diagrams. Preserve the source row and formula behind each transformation. Deliver a distinct dated version.
+Read [Exhibit and evidence rules](../../shared/exhibits.md). Use the host presentation tools for editable PowerPoint production, rendering and validation. If unavailable, explain which capability is missing. Resolve shared helpers relative to this skill folder. Create a fresh editable PowerPoint with a consistent grid, restrained accent, high contrast and readable source band. Use native chart data, tables and labelled diagrams. Preserve the source row and formula behind each transformation. Deliver a distinct dated version.
 
-For managed industry work use approved analysis.json datasets and financials.csv IDs. Search the [metric list](../shared/metric_list.md) first and send new calculations to finance for implementation, testing and review. Generate the slide-to-dataset list during export per [records](../shared/records.md). Reuse approved values. The final reviewer compares actual displays, including narrative numbers, to approved data and independently challenges material interpretations. No third implementation of each formula.
+For managed industry work use approved analysis.json datasets and financials.csv IDs. Search the [metric list](../../shared/metric_list.md) first and send new calculations to finance for implementation, testing and review. Generate the slide-to-dataset list during export per [records](../../shared/records.md). Reuse approved values. The final reviewer compares actual displays, including narrative numbers, to approved data and independently challenges material interpretations. No third implementation of each formula.
 
 Set shape names explicitly in every build script at creation and verify the saved XML names before review. Use objectName in PptxGenJS or shape.name in python-pptx. Name caption text shapes Caption N with visible “Figure N. Explanation” and reserve Figure names for captions. Name the appendix divider title and each appendix section heading Heading or use a title placeholder. Use “APPENDIX — subsection name” after the divider. Record the final datasets_sha256 separately from the research hash. Keep speaker notes readable with descriptive hyperlinks.
 
@@ -78,7 +78,7 @@ For industry research use the reviewed calculation dataset, linked claims and a 
 ## Review independently of the writing pass
 
 Read as a sceptical investment committee member. Challenge the central inference with contrary evidence, check denominator, comparability, units, period, group basis and cash-flow frequency. Separate current evidence from dated management plans. Cut pages that add no information. Inspect every rendered page, especially the opening pair, axes, labels, captions and source lines. Verify the final file with the presentation validator and run
-`python3 ../shared/presentation_audit.py DECK.pptx --appendix N`
+`python3 ../../shared/presentation_audit.py DECK.pptx --appendix N`
 for the evidence conventions below. Repair and recheck material failures. An automated presence check cannot establish that a citation supports a claim. Record remaining limitations and return the deck for review.
 
 ## Clean up after explicit deck approval

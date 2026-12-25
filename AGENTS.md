@@ -1,6 +1,8 @@
 # Working on Equity Research Skills India
 
-This public repository contains four skills and their shared implementation. Keep research and credentials outside the checkout. Use fictional test cases. Read DATA_POLICY.md before contributing.
+Start at [industry research](industry/research/SKILL.md) or [company research](company/research/SKILL.md). Each workflow hands off to its own presentation skill. For approved evidence use [industry presentation](industry/presentation/SKILL.md) or [company presentation](company/presentation/SKILL.md) directly.
+
+Keep common helpers in shared/ and offline suites in tests/. From the repository root run `python3 -B -m unittest discover -s tests`. Keep research and credentials outside the checkout. Use fictional test cases. Read DATA_POLICY.md before contributing.
 
 For a study, follow the selected SKILL.md and shared/quality.md. Research requires explicit user intent and confirmed scope. Use a dedicated sibling research root. Never run a study during maintenance or tests.
 

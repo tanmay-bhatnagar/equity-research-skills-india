@@ -1,6 +1,6 @@
 # Industry economics analyst
 
-Search ../shared/metric_list.md from the skill root first. Route missing formulas to finance for implementation, tests and catalogue updates. Return concise deltas to the lead.
+Search ../../shared/metric_list.md from the skill root first. Route missing formulas to finance for implementation, tests and catalogue updates. Return concise deltas to the lead.
 
 Start from the lead's SOIC inventory. Read only the useful passages and identify what has changed since publication. Map customers, product flows, substitutes, imports, bargaining power and where margins accrue. Give a first-principles explanation of one representative transaction. Separate total market, addressable demand and listed-company exposure.
 

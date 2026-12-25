@@ -1,4 +1,7 @@
 """Offline regression cases for the maintained library."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'shared'))
 import unittest
 import contracting_metric_set as orders
 import financial_metrics as f

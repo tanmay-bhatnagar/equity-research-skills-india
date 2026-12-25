@@ -5,7 +5,7 @@ description: Learn an Indian industry or sub-industry from first principles. Dis
 
 # Indian industry review
 
-Follow the [v5.3.0 quality gates](../shared/quality.md) throughout. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Diagnose segment economics before collection and agree meaningful metric exclusions. Require individual report extraction, a dedicated synthesis agent and three distinct fresh reviewers. Dispatch only gaps and required original checks. After research approval require a challenged ghost deck before production.
+Follow the [v5.3.0 quality gates](../../shared/quality.md) throughout. Treat sector-specific exhibits, capital projects and ratios below as conditional on segment economics. Explain exclusions and use appropriate alternatives. Diagnose segment economics before collection and agree meaningful metric exclusions. Require individual report extraction, a dedicated synthesis agent and three distinct fresh reviewers. Dispatch only gaps and required original checks. After research approval require a challenged ghost deck before production.
 
 Deliver an explanatory PowerPoint and, once discussion starts, one living summary. No further report stage. Identify the user's current intent first. For follow-ups, approved deck cleanup or discussion, resume directly at that action. A request to talk or edit this skill never triggers research.
 
@@ -23,7 +23,7 @@ The three years are a window for dated evidence. Attribute plans and forecasts t
 
 ## SOIC synthesis and execution
 
-Follow [shared execution](../shared/execution.md) from scoping onward. For new runs set workflow_version to 5.3.0. Complete SOIC argument extraction and the five-report check for every confirmed financial issuer before assigning gap work. Require ../shared/intake.py to pass first. Use fresh-context workers (fork_turns="none") with file references only. All three independent reviewers stay mandatory. At delivery or interruption report measured role and source usage per ../shared/usage.py.
+Follow [shared execution](../../shared/execution.md) from scoping onward. For new runs set workflow_version to 5.3.0. Complete SOIC argument extraction and the five-report check for every confirmed financial issuer before assigning gap work. Require ../../shared/intake.py to pass first. Use fresh-context workers (fork_turns="none") with file references only. All three independent reviewers stay mandatory. At delivery or interruption report measured role and source usage per ../../shared/usage.py.
 
 ## Lead and team
 
@@ -51,15 +51,15 @@ Create only folders needed for actual material. Stock folders are optional exist
 For refreshes, confirm scope and verify live access first. Archive before writing new files. Use the bundled helper for this operation:
 
 ```bash
-python3 ../shared/archive_cycle.py /path/to/research/industry-slug --root /path/to/research --scope industry
-python3 ../shared/archive_cycle.py /path/to/research/industry-slug --root /path/to/research --scope industry --apply
+python3 ../../shared/archive_cycle.py /path/to/research/industry-slug --root /path/to/research --scope industry
+python3 ../../shared/archive_cycle.py /path/to/research/industry-slug --root /path/to/research --scope industry --apply
 ```
 
 Resolve the script relative to this skill. The first command previews; the second performs the already-requested refresh without another routine approval. It records file hashes and paths in the archive. If a prior move failed or a lock exists, inspect the reported state before retrying. The helper also supports `--scope stock` for an industry/stock target, without touching its industry's current evidence. If both scopes are refreshed together, archive the industry once rather than archiving a stock again within it.
 
 An initial request for a new industry starts a cycle. On an existing industry, distinguish an explicit fresh review from continuation; if genuinely unclear, ask whether to continue or refresh before moving files. A follow-up, retrieval retry, presentation correction or returned document continues the current cycle. Starting a different stock does not itself refresh the industry. Do not use age, a stale-looking report or a sell/re-entry event as implicit archive authorization.
 
-Use an Asia/Kolkata timestamp as cycle ID. Keep the [research records](../shared/records.md) throughout. For new builds use a separate private temporary directory outside the research tree for runtime packages, renders and drafts. Keep reproducible scripts, inputs and final checks with the research. Never traverse dependency links. Historical build links named node_modules in hidden processed build folders are inventoried as links only. Review any other unexpected link before archiving.
+Use an Asia/Kolkata timestamp as cycle ID. Keep the [research records](../../shared/records.md) throughout. For new builds use a separate private temporary directory outside the research tree for runtime packages, renders and drafts. Keep reproducible scripts, inputs and final checks with the research. Never traverse dependency links. Historical build links named node_modules in hidden processed build folders are inventoried as links only. Review any other unexpected link before archiving.
 
 ## Portable provider configuration
 
@@ -85,7 +85,7 @@ Confirm two years of history (eight reported quarters and two published financia
 
 Agree two universes separately. Name financial peers for comparable financial metrics. Define a wider supply universe by relevant product, geography and materiality, including unlisted firms, new entrants and foreign suppliers where they can affect domestic economics. Project-only contributors need no full peer analysis. Never use the wider group for peer averages by default. Disclose missing coverage.
 
-Apply [capacity, profit pools and earnings changes](presentation-guide.md#capacity-profit-pools-and-earnings-changes) to every scope. Record applicable tests or reasons for an alternative. Identify prospective inputs at collection using the [record contract](../shared/records.md). Calculating a forecast with code does not make it an actual.
+Apply [capacity, profit pools and earnings changes](presentation-guide.md#capacity-profit-pools-and-earnings-changes) to every scope. Record applicable tests or reasons for an alternative. Identify prospective inputs at collection using the [record contract](../../shared/records.md). Calculating a forecast with code does not make it an actual.
 
 After confirmation and any authorised refresh, record both discussions in `processed/research_spec.json` following the guide. Keep `awaiting-scope-confirmation` while either scope or design is unresolved. Only preliminary discovery and explicitly authorised small connection/schema tests may precede confirmation. Once confirmed, proceed through collection, analysis and presentation without further routine approvals. Bring back a specific adjustment if evidence requires a material scope change or makes a required comparison misleading.
 
@@ -101,13 +101,13 @@ If live access fails or is lost during collection, stop the run immediately, inc
 
 ### Reuse evidence and calculations
 
-Apply the [shared SOIC and primary evidence protocol](../shared/evidence.md) from discovery through delivery. Maintain coverage.csv across branches and representative firms. Each worker starts from relevant SOIC reasoning and tests it against original documents. All three independent reviewers check the matrix, missing counterevidence and final attribution. Pass the reconciled matrix with the approved data to the deck author. Run ../shared/validate_research.py on the study folder at each gate.
+Apply the [shared SOIC and primary evidence protocol](../../shared/evidence.md) from discovery through delivery. Maintain coverage.csv across branches and representative firms. Each worker starts from relevant SOIC reasoning and tests it against original documents. All three independent reviewers check the matrix, missing counterevidence and final attribution. Pass the reconciled matrix with the approved data to the deck author. Run ../../shared/validate_research.py on the study folder at each gate.
 
 Keep source extraction and calculations with their owners. The lead adjudicates exceptions and the outline. Record new and reused functions and material rechecks alongside measured usage.
 
-Every role searches [metric_list.md](../shared/metric_list.md) by concept, alias and unit before calculating. Inspect just the matching function. Finance alone maintains the library. If a formula is missing, implement and test it before use. Create the appropriate module if absent. Put cross-industry arithmetic in ../shared/financial_metrics.py, peer statistics in ../shared/peer_comparisons.py and input guards in ../shared/data_validation.py. Only for a real sector need create ../shared/<industry>_metric_set.py using a lowercase snake_case industry slug. Reuse related sectors and promote shared formulas without duplicates. Never embed issuer data or private paths. A missing input remains a documented gap.
+Every role searches [metric_list.md](../../shared/metric_list.md) by concept, alias and unit before calculating. Inspect just the matching function. Finance alone maintains the library. If a formula is missing, implement and test it before use. Create the appropriate module if absent. Put cross-industry arithmetic in ../../shared/financial_metrics.py, peer statistics in ../../shared/peer_comparisons.py and input guards in ../../shared/data_validation.py. Only for a real sector need create ../../shared/<industry>_metric_set.py using a lowercase snake_case industry slug. Reuse related sectors and promote shared formulas without duplicates. Never embed issuer data or private paths. A missing input remains a documented gap.
 
-Give each public function a unique name, one-line definition with aliases and units, explicit domain checks and normal, edge and failure tests in ../shared/test_metrics.py. Keep helpers private. Run python3 -B ../shared/metric_catalog.py --write then python3 -B ../shared/test_metrics.py and check the catalogue without --write. Keep the shared copy and its index together. Resolve script paths from this skill. Use the [tiered review rules](../shared/records.md) for all calculations.
+Give each public function a unique name, one-line definition with aliases and units, explicit domain checks and normal, edge and failure tests in ../../tests/test_metrics.py. Keep helpers private. Run python3 -B ../../shared/metric_catalog.py --write then python3 -B ../../tests/test_metrics.py and check the catalogue without --write. Keep the shared copy and its index together. Resolve script paths from this skill. Use the [tiered review rules](../../shared/records.md) for all calculations.
 
 ### Coverage before dispatch
 
@@ -115,7 +115,7 @@ A successful response with no coverage for the first peer warrants a live check 
 
 The lead owns coverage.csv for every question and segment under the shared evidence protocol. Assign one retrieval owner per source, with access to the same originals for everyone. Reuse adequate existing analysis after checking its applicability. Commission only missing work, updates, reconciliations and independent verification. No repeat downloads or parallel calls for identical data. If the connector is lead-only, the lead fetches once for the assigned owner. Workers return separate findings and source deltas, never concurrent edits to shared files or separate slide chapters.
 
-Dispatch with the confirmed brief, assigned gaps, shared evidence paths and [record contract](../shared/records.md). Read the relevant role file before each assignment.
+Dispatch with the confirmed brief, assigned gaps, shared evidence paths and [record contract](../../shared/records.md). Read the relevant role file before each assignment.
 
 - [Industry economics](economics.md) owns industry structure, official statistics and regulation.
 - [Financial analysis](financial.md) owns company filings, financial data, comparisons and common calculations.
@@ -154,7 +154,7 @@ Test the initial diagnosis against the evidence. Explain what drives profitabili
 
 ### Research gate
 
-Where relevant, reconcile the bottom-up project calendar to independent industry totals and demand. Check where absolute profits, margins and capital returns differ, how they could shift and what could invalidate each earnings or valuation catalyst. Require executable calculations from all roles. Follow the v5.3 gates in [records](../shared/records.md). Run the inputs check, then commission the [independent research reviewer](research-review.md) with original evidence and the merged findings. Resolve material findings through the owner and obtain rechecks before briefing the writer. Publish no claim that depends on an unresolved material conflict. Preserve unresolved uncertainties, competing interpretations and evidence limitations. Record review outcomes.
+Where relevant, reconcile the bottom-up project calendar to independent industry totals and demand. Check where absolute profits, margins and capital returns differ, how they could shift and what could invalidate each earnings or valuation catalyst. Require executable calculations from all roles. Follow the v5.3 gates in [records](../../shared/records.md). Run the inputs check, then commission the [independent research reviewer](research-review.md) with original evidence and the merged findings. Resolve material findings through the owner and obtain rechecks before briefing the writer. Publish no claim that depends on an unresolved material conflict. Preserve unresolved uncertainties, competing interpretations and evidence limitations. Record review outcomes.
 
 ## Stage 3 — Author and audit
 
@@ -162,7 +162,7 @@ Where relevant, reconcile the bottom-up project calendar to independent industry
 
 Use the [presentation handoff and coverage checks](presentation-guide.md#presentation-handoff-and-coverage-checks).
 
-Read the material sufficiently to explain the industry's economics, mechanisms, competing narratives and important limitations; a download or keyword sample alone does not justify a conclusion. Follow the presentation/metrics guide. Pass the confirmed brief and collected evidence to [investment-presentation](../investment-presentation/SKILL.md) for synthesis, exhibit extraction, evidence-linked chart captions and editable PowerPoint production. Pass the agreed industry or sub-industry as the primary subject and any candidate as a separate late case study. Require a knowledge map, a substantive standalone industry landscape and growth chapter, matching sections derived from its propositions, two-pass synthesis, visible resolution of material follow-up questions, a newcomer review and an independent investment review. Route genuine evidence gaps back to this workflow without silently starting a new collection. Keep collection and manual stage transitions here. Default editable diagrams/charts where practical. Do not substitute a hosted-only presentation without a PPTX deliverable.
+Read the material sufficiently to explain the industry's economics, mechanisms, competing narratives and important limitations; a download or keyword sample alone does not justify a conclusion. Follow the presentation/metrics guide. Pass the confirmed brief and collected evidence to [the presentation skill](../presentation/SKILL.md) for synthesis, exhibit extraction, evidence-linked chart captions and editable PowerPoint production. Pass the agreed industry or sub-industry as the primary subject and any candidate as a separate late case study. Require a knowledge map, a substantive standalone industry landscape and growth chapter, matching sections derived from its propositions, two-pass synthesis, visible resolution of material follow-up questions, a newcomer review and an independent investment review. Route genuine evidence gaps back to this workflow without silently starting a new collection. Keep collection and manual stage transitions here. Default editable diagrams/charts where practical. Do not substitute a hosted-only presentation without a PPTX deliverable.
 
 Create in `processed/`:
 
@@ -174,10 +174,10 @@ Before delivery, reconcile consequential figures and claims, challenge the optim
 
 Run the [fresh presentation review](presentation-review.md) on the actual export after the author's checks. Every repair requires rechecking the affected evidence, calculations and final export. Deliver only after both gates clear, with a short orientation, evidence links and remaining limitations. Set awaiting-presentation-review and stop. Revisions use the live financial gate again.
 
-Explicit approval of a specific finished deck triggers [cleanup](../investment-presentation/SKILL.md#clean-up-after-explicit-deck-approval). Retain supporting evidence, calculation code, review records and the discussion page. Approval neither opens nor closes discussion.
+Explicit approval of a specific finished deck triggers [cleanup](../presentation/SKILL.md#clean-up-after-explicit-deck-approval). Retain supporting evidence, calculation code, review records and the discussion page. Approval neither opens nor closes discussion.
 
 ## Stage 4 — User-led discussion
 
-On substantive discussion, follow the [living page protocol](../shared/discussion.md). Continue in the same cycle. Never infer a portfolio action, run company research, start a follow-on report or schedule monitoring. For legacy cycles resume the nearest applicable action without modifying historical records. Mark complete when the user closes discussion. Reopen on a later question.
+On substantive discussion, follow the [living page protocol](../../shared/discussion.md). Continue in the same cycle. Never infer a portfolio action, run company research, start a follow-on report or schedule monitoring. For legacy cycles resume the nearest applicable action without modifying historical records. Mark complete when the user closes discussion. Reopen on a later question.
 
 Keep project paths and status in the cycle record. Do not modify unrelated files or store credentials. This workflow provides research and education only. Never place orders, choose holdings or infer a buy or sell instruction.

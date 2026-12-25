@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.3.1 · 26 December 2026
+
+Grouped research and presentation under industry/ and company/. Moved offline tests into tests/. Update saved file paths using the README. Skill identifiers and the v5.3.0 study record format remain unchanged.
+
 ## 5.3.0 · 26 December 2026
 
 Adds adaptive segment tests, source-level reconciliation, dedicated synthesis, independent storyboard challenge, export parity, regression decisions, selective restarts and stage telemetry across both workflows. Older cycles stay intact.

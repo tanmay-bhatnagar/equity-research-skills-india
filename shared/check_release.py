@@ -30,6 +30,11 @@ with tempfile.TemporaryDirectory() as tmp:
             if '://' in url or url.startswith('#'):continue
             dest=(f.parent/url.split('#')[0]).resolve()
             if not dest.is_relative_to(base) or not dest.exists():sys.exit('Broken link '+url)
-    for script in ('metric_catalog','test_metrics','test_quality'):
-        subprocess.run([sys.executable,'-B','shared/'+script+'.py'],cwd=base,check=True)
+    skills={f'{domain}/{role}/SKILL.md' for domain in ('industry','company') for role in ('research','presentation')}
+    if {x for x in entries if x.endswith('/SKILL.md')} != skills:
+        sys.exit('Expected research and presentation skills in each workflow')
+    if not {'tests/test_quality.py','tests/test_metrics.py'} <= entries.keys():
+        sys.exit('Missing offline suites')
+    for args in (['shared/metric_catalog.py'],['-m','unittest','discover','-s','tests']):
+        subprocess.run([sys.executable,'-B',*args],cwd=base,check=True)
 print('Checked',len(entries),'staged files')

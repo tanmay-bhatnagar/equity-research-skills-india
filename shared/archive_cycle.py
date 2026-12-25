@@ -13,7 +13,7 @@ import re
 import sys
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
-RESERVED = {"shared", "agents", "references", "scripts", "inbox", "delivery", "raw", "processed", "archive", "india-industry-review", "investment-presentation", "india-company-analysis", "company-investment-presentation"}
+RESERVED = {"shared", "tests", "industry", "company", "research", "presentation", "agents", "references", "scripts", "inbox", "delivery", "raw", "processed", "archive", "india-industry-review", "investment-presentation", "india-company-analysis", "company-investment-presentation"}
 LOCK = ".thesis-refresh.lock"
 MANIFEST = "_archive_manifest.json"
 
