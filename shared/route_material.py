@@ -36,6 +36,15 @@ def recovery(row):
 def routable(row):
     return row['source_type'] in ('stockscans_report','broker','soic_session') or recovery(row)
 
+def review_scope(base):
+    if not (base/'cycle.json').exists():return set()
+    c=json.loads((base/'cycle.json').read_text())
+    if c.get('workflow_version') not in ('5.4.0','5.5.0'):return set()
+    from collection_review import check
+    spec=json.loads((base/'research_spec.json').read_text())
+    check(base,spec,c)
+    return set(spec['soic_material'].get('removed_issuers',[]))-set(spec['soic_material']['issuers'])
+
 def columns():
     from validate_research import SOURCES
     return SOURCES.split()
@@ -110,7 +119,8 @@ def family(owner):
 
 def _route(study,assign,budget,rebalance):
     base=study/'processed'
-    sources=[r for r in read_rows(base/'source_register.csv') if routable(r)]
+    removed=review_scope(base)
+    sources=[r for r in read_rows(base/'source_register.csv') if routable(r) and r['issuer'] not in removed]
     existing={} if rebalance else load_routes(base)
     overrides=dict(x.split('=',1) for x in assign)
     fresh={}
@@ -163,6 +173,7 @@ def merge(study):
     Validates everything before writing, so a failed merge leaves the shared records untouched."""
     from coverage_check import FIELDS as COVERAGE
     study=Path(study);base=study/'processed'
+    review_scope(base)
     owner_of=lambda f:f.stem.split('_',1)[1]
     with locked(base):
         items,claimed={},{}
@@ -194,6 +205,9 @@ def merge(study):
             if omissions: analysis['projects_omission']=' '.join(omissions)
             else: analysis.pop('projects_omission',None)
         tables={name:merge_table(base,name,key) for name,key in (('financials','id'),('projects','claim_id'))}
+        if (base/'cycle.json').exists() and json.loads((base/'cycle.json').read_text()).get('workflow_version')=='5.5.0':
+            from industry55 import protect_merge
+            protect_merge(base,items,rows,tables,contradictions)
         if claimed: (base/'intelligence.json').write_text(json.dumps(items,indent=1,ensure_ascii=False)+'\n')
         if rows: write_rows(base/'coverage.csv',COVERAGE,list(rows.values()))
         if findings: a.write_text(json.dumps(analysis,indent=1,ensure_ascii=False)+'\n')

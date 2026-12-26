@@ -266,7 +266,7 @@ class Quality(unittest.TestCase):
             spec=m['reports']['A']
             self.assertTrue(spec['growthCatalysts'].startswith('gap: provider returned: No growth'))
             self.assertTrue(spec['segments']=='A_segments_quarterly')
-            self.assertTrue(m['partial']['A']['segments'][0].startswith('provider returned: 0 hits'))
+            self.assertTrue(m['partial']['A']['segments'][0].startswith('annual provider returned: 0 hits'))
             self.assertEqual(spec['deepDive'],['A_deepDive_01','A_deepDive_02'])
             self.assertEqual(spec['concallSummary'],['A_concallSummary_Q2_FY27','A_concallSummary_Q1_FY27'])
             self.assertEqual(spec['managementInterviews'],['A_managementInterviews_2024-04-01_2026-03-31_p1','A_managementInterviews_2024-04-01_2026-03-31_p2'])
@@ -296,6 +296,73 @@ class Quality(unittest.TestCase):
                 self.assertEqual(len(quarters),4)
                 self.assertEqual(sum(not v.startswith('gap:') for v in quarters.values()),1 if case=='one quarter only' else 0)
                 if case=='one truncated quarter': self.assertTrue(m['reports']['A']['concallSummary'].startswith('gap:'))
+    def test_prefixed_empty_and_obsolete_series(self):
+        import stockscans_fetch as sf, route_material as rm
+        header='Companies: "A" → A Ltd (companyKey 1, A).\n\n'
+        miss=header+'0 hits. (No completed Guidance Report on file.)'
+        self.assertTrue(sf.empty(miss+'x'*700))
+        self.assertFalse(sf.empty(header+'## Report\n'+'detail '*20+'\n0 hits.'))
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            old=header+'## Segment data\n_Latest segment data is Q2 FY15; discontinued._'
+            run=self.collector(root,{'getCompanyReport:guidance':miss,'getManagementInterviews':miss,
+                'getSegments:annual':miss,'getSegments:quarterly':old,'getConcallSummary':miss,
+                'searchDocuments':'0 hits.'},transcript_pages='all')
+            only={'guidance','segments','managementInterviews','concallSummary'}
+            run.issuer('A',only);run.save()
+            self.assertTrue(any(t=='searchDocuments' for t,a in run.codex.calls))
+            reports=json.loads((run.base/'research_spec.json').read_text())['soic_material']['reports']['A']
+            self.assertTrue(all(reports[k].startswith('gap:') for k in only))
+            self.assertIn('0 hits',reports['guidance'])
+            self.assertTrue(any('before' in s for s in run.partial['A']['segments']))
+            self.assertFalse(any(map(rm.routable,rm.read_rows(run.base/'source_register.csv'))))
+            again=sf.Collector(root,run.codex,0);again.issuer('A',only)
+            self.assertEqual(again.calls,0)
+    def test_coverage_stop_and_reapproval(self):
+        import collection_review as cr, route_material as rm
+        from openpyxl import load_workbook
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            run=self.collector(root,{},quarter_labels=['Q1 FY26','Q2 FY26'],annual_labels=['FY25'])
+            b=run.base
+            spec=dict(run.spec,peers=['A'])
+            cycle=dict(workflow_version=q.INDUSTRY_VERSION,status='collecting',scope='industry')
+            cr.save(b/'research_spec.json',spec)
+            result=cr.report(b,spec,cycle)
+            pending=cr.load(b/result['queue'])
+            self.assertIn('A / Quarterly P&L',pending)
+            with self.assertRaisesRegex(ValueError,'approval'):rm.route(root)
+            for item in pending.values():
+                item.update(NSE='searched current period',BSE='checked issuer disclosures',
+                            status='Not located',note='no match found')
+            call=pending['A / Call Q1 FY26']
+            call.update(status='Recovered',sources=['absent'])
+            cr.save(b/'exchange_checks.json',pending)
+            with self.assertRaisesRegex(ValueError,'verify original'):cr.report(b,spec,cycle)
+            call.update(status='Not located',sources=[])
+            cr.save(b/'exchange_checks.json',pending)
+            first=Path(cr.report(b,spec,cycle)['file'])
+            from contextlib import closing
+            with closing(load_workbook(first,read_only=True)) as book:
+                self.assertEqual(book.sheetnames,['Coverage','Evidence'])
+                self.assertEqual(book.active['B1'].value,'A')
+            with self.assertRaisesRegex(ValueError,'approval'):rm.merge(root)
+            second=Path(cr.report(b,spec,cycle)['file'])
+            self.assertTrue(first.exists())
+            with self.assertRaises(ValueError):cr.approve(b,spec,cycle,first.name,'approved')
+            cr.approve(b,spec,cycle,second.name,'keep A and proceed')
+            rm.route(root)
+            spec['soic_material']['issuers'].append('B')
+            cr.save(b/'research_spec.json',spec)
+            with self.assertRaisesRegex(ValueError,'approval'):rm.route(root)
+    def test_actual_page_range(self):
+        def reply(args):
+            n=args['fromPage']
+            return f'## Transcript · pages {n}-{min(n+6,12)} of 12\n'+'discussion '*30
+        with tempfile.TemporaryDirectory() as tmp:
+            run=self.collector(Path(tmp),{'readDocument':reply})
+            self.assertEqual(run.read_transcript('https://example.org/a.pdf')[1:],(12,12,[]))
+            self.assertEqual([a['fromPage'] for _,a in run.codex.calls],[1,8])
     def test_collector_edges(self):
         import stockscans_fetch as sf
         self.assertFalse(sf.refused('Sugar export quota rose.\nErrors in prior-period revenue were restated.'))

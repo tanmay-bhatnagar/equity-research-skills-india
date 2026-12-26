@@ -7,3 +7,10 @@ def book_to_revenue(book, revenue):
     if value < 0:
         raise ValueError('Negative backlog')
     return value / _p(revenue)
+
+def implied_execution(opening_book, inflow, closing_book):
+    """Implied order-book execution equals opening backlog plus order inflow less closing backlog. Includes cancellations and price changes; not reported revenue."""
+    values = [_n(opening_book), _n(inflow), _n(closing_book)]
+    if min(values) < 0:
+        raise ValueError('Negative backlog or inflow')
+    return values[0] + values[1] - values[2]

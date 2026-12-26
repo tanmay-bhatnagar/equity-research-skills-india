@@ -4,6 +4,7 @@ from pathlib import Path
 
 VERSION='5.3.0'
 INDUSTRY_VERSION='5.4.0'
+INDUSTRY_VERSIONS=(INDUSTRY_VERSION,'5.5.0')
 PHASES='collection synthesis research_review storyboard completeness production delivery'.split()
 LEAN_PHASES='collection extraction synthesis review production delivery'.split()
 def need(ok,msg):
@@ -11,7 +12,7 @@ def need(ok,msg):
 
 def lean(c):
     """v5.4.0: SOIC written material, merged pre-production review. Industry studies only."""
-    if c.get('workflow_version')!=INDUSTRY_VERSION: return False
+    if c.get('workflow_version') not in INDUSTRY_VERSIONS: return False
     need(c.get('scope','industry')=='industry','v5.4.0 applies to industry studies only')
     return True
 

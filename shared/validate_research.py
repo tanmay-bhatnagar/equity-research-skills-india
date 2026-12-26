@@ -71,6 +71,9 @@ def check(root, gate):
         require(modern,'v5.3 records require workflow_version 5.3.0 or industry 5.4.0')
     require(modern or gate not in ('plan','storyboard'),'Storyboard gates require v5.3.0 or industry 5.4.0')
     scope=c['scope']
+    if lean and scope=='industry':
+        from collection_review import check
+        check(root/'processed',load('research_spec'),c)
     require(scope in ('industry','company') and c['provider_check'].get('status')=='live','scope or live check missing')
     require(c['stage'] in (1,2,3,4) and c['status'] in STATUSES, 'cycle stage or status')
     require(c['review_path']=='processed/review.json' and c['discussion_path'] in (None,'processed/discussion_summary.docx'),'cycle document paths')
@@ -121,6 +124,9 @@ def check(root, gate):
                 if x['id'] in claims: require(claims[x['id']]['kind']=='derived',x['id']+' requested calculation is not a derived claim')
                 else: require(len(str(x.get('gap','')).split())>=2,x['id']+' requested calculation neither ledgered nor explained as a gap')
     reviewed={k for k,v in sources.items() if v['read_status']=='reviewed'}
+    if lean and scope=='industry':
+        outstanding=set(c.get('collection_review',{}).get('originals',[]))-reviewed
+        require(not outstanding,'Unreviewed fallback originals: '+str(sorted(outstanding)))
     with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
         coverage_check(stream,reviewed=reviewed,claims=claims,cutoff=cutoff,final=gate!='inputs',sessions=not lean)
     if modern or c.get('workflow_version')=='5.2.0' or 'issuers' in spec['soic_discovery']:
@@ -304,6 +310,11 @@ def check(root, gate):
         b=load('storyboard')
         prior=quality.prior_inventory(root,c)
         stamp=quality.storyboard(findings,items,b,[fingerprint] if lean else review,sources,claims,prior)
+        if c.get('workflow_version')=='5.5.0':
+            import industry55
+            industry55.plan(root/'processed',b,findings,claims,c,None if gate=='plan' else review)
+            if gate=='delivery':
+                quality.words(review['presentation']['inspection'],'density continuity capacity')
         print('story_sha256',stamp)
         if gate!='plan':
             quality.approve(c,review,stamp,gate=='delivery')
@@ -331,7 +342,7 @@ if __name__=='__main__':
     ns=cli.parse_args()
     try:
         check(ns.study,ns.gate)
-        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,quality.INDUSTRY_VERSION):
+        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,*quality.INDUSTRY_VERSIONS):
             from usage import main as usage_report
             opts=[str(ns.study),'--through',datetime.now(IST).isoformat()]
             for log in ns.log:

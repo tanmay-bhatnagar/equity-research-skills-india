@@ -167,7 +167,7 @@ def main(argv=None):
             soic={s['id'] for s in sources if s['source_type']=='soic_session'}
             out['slides_citing_soic']=[n for n,s in enumerate(slides,1) if soic.intersection(s.get('sources',[]))]
             out['report_gaps']={k:[t for t,v in types.items() if v.startswith('gap:')] for k,types in discovery.get('reports',{}).items()}
-    if cycle.get('workflow_version') in ('5.3.0','5.4.0'):
+    if cycle.get('workflow_version') in ('5.3.0','5.4.0','5.5.0'):
         from quality import benchmark
         out['stages']=cycle.get('stages',{})
         out['coverage_comparison']=benchmark(cycle.get('prior_coverage'),cycle.get('current_coverage'))
@@ -189,6 +189,18 @@ def main(argv=None):
             if (base/'routing.csv').is_file():
                 out['material_funnel']=funnel(base,data,synth,slides,stops,out)
                 out['routing_calibration']=calibration(base,out['roles'])
+            if cycle.get('workflow_version')=='5.5.0':
+                from industry55 import utilisation
+                docs=base/'documents.json'
+                out.update(utilisation(sources,slides,data,synth,json.loads(docs.read_text()) if docs.exists() else {}))
+                out['stage_usage']=stage_usage(cycle,out['roles'])
+                out['missing_counters']=[x['role'] for x in out['roles'] if x['tokens'] is None]
+                out['benchmark_ready']=bool(out['complete'] and out['stage_usage'] and
+                                            all(x['complete'] for x in out['stage_usage'].values()))
+                out['stage_benchmark']=benchmark_stages(cycle,out)
+                out['scope_signature']=cycle.get('scope_signature')
+                if cycle.get('deck') and (ns.study/cycle['deck']).is_file():
+                    out['visual_profile']=visual_profile(ns.study/cycle['deck'],out.get('main_end',len(slides)))
     path=base/'usage.json'
     if path.is_symlink():
         raise ValueError('Linked usage output')
@@ -199,6 +211,37 @@ def main(argv=None):
             return
     path.write_text(json.dumps(out,indent=2)+'\n')
     print(json.dumps({k:out[k] for k in ('complete','elapsed_seconds','measured_subtotal')}))
+
+def visual_profile(deck,main):
+    """Diagnostic prompts for human review, not chart quotas or readability verdicts."""
+    import zipfile,xml.etree.ElementTree as ET
+    pages=[]
+    with zipfile.ZipFile(deck) as z:
+        for n in range(1,main+1):
+            p=ET.fromstring(z.read(f'ppt/slides/slide{n}.xml'))
+            pages.append(dict(page=n,words=sum(len((t.text or '').split()) for t in p.findall('.//{*}t')),
+                              charts=len(p.findall('.//{*}chart')),tables=len(p.findall('.//{*}tbl'))))
+    return dict(main=pages,inspect_density=[p['page'] for p in pages if p['words']>220])
+
+def benchmark_stages(cycle,current):
+    prior=cycle.get('prior_usage',{})
+    if not (current['benchmark_ready'] and prior.get('benchmark_ready') and cycle.get('scope_signature')
+            and prior.get('scope_signature')==cycle['scope_signature'] and prior.get('run_type')==current['run_type']):
+        return 'unmeasured or unlike scope'
+    old=prior['stage_usage']
+    return {k:r['measured_subtotal']['uncached_plus_output']-old[k]['measured_subtotal']['uncached_plus_output']
+            for k,r in current['stage_usage'].items() if k in old}
+
+def stage_usage(cycle,roles):
+    phases={w['role']:w.get('phase') or 'unassigned' for w in cycle['workers']}
+    result={}
+    for phase in set(phases.values())|set(cycle.get('stages',{})):
+        group=[r for r in roles if phases[r['role']]==phase]
+        measured=[r['tokens'] for r in group if r['tokens'] is not None]
+        result[phase]=dict(complete=bool(group) and phase!='unassigned' and len(group)==len(measured),
+                           measured_subtotal=counts({k:sum(t[k] for t in measured) for k in KEYS}) if measured else None,
+                           missing=[r['role'] for r in group if r['tokens'] is None])
+    return result
 
 if __name__=='__main__':
     main()

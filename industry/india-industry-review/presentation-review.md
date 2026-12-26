@@ -1,5 +1,7 @@
 # Independent review of the exported PowerPoint
 
+For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Check density, continuity and capacity in presentation.inspection as required by the independent challenge section. Compare the actual export with the baseline for insight and visual regressions.
+
 Use a fresh reviewer distinct from the pre-production reviewer and every author. Read the exported file in slide order, including appendix, speaker notes and embedded workbooks. Use the approved brief, approved storyboard, originals, source register, calculations, contradiction register and the pre-production review. Inspect each rendered page at reading size. Check title-only narrative, introductory depth, supply-chain and economic mechanisms, branch closure and whether material research was lost. Confirm company placement respects industry-first framing.
 
 Compare native chart caches and tables to approved datasets with the delivery validator. Inspect displayed values in text, notes, labels, graphics and embedded workbooks separately. Trace material claims and discrepancies to originals, review tier 3 results and escalate missing checks. Reuse approved arithmetic without writing a third calculation script. Check sign, scale, precision and labels.

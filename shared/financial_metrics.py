@@ -79,6 +79,16 @@ def profit_share(segment_profit, pool_profit):
     """Profit pool share (%) using matching profit definitions and a positive total after eliminations."""
     return margin(segment_profit,pool_profit)
 
+def component_share(parts, whole):
+    """Share (%) of one or more non-overlapping disclosed components within their matching total, e.g. export or non-MoD order book."""
+    items = parts if isinstance(parts, (list, tuple)) else [parts]
+    values = list(map(_n, items))
+    if not values or min(values) < 0:
+        raise ValueError("component sign")
+    if sum(values) > _p(whole):
+        raise ValueError("components exceed total")
+    return 100*sum(values)/_p(whole)
+
 def total(values):
     """Sum of non-overlapping comparable observations, including disclosed capex plans."""
     from math import fsum

@@ -6,6 +6,8 @@ Two workflows for AI agents that research Indian listed companies and industries
 
 **What you get** is a set of instructions and Python helpers. Bring your own AI host and authorised data access. You can try the presentation workflows with your own evidence offline. No datasets, subscriptions, research reports or credentials are included.
 
+New industry studies use [5.5.0](shared/quality.md#v550-industry-workflow). Review the Excel coverage and original-document inventory before research starts. Peer changes require renewed approval. Company studies retain 5.3.0.
+
 ## Start with one of two workflows
 
 | Start here | What you get |

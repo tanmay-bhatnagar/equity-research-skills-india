@@ -102,9 +102,23 @@ def refused(text):
     head=next((x.strip() for x in text.splitlines() if x.strip()),'')
     return len(head)<=300 and not head.startswith(('#','|','>','[','- ')) and bool(STOP.search(head))
 
+def response_head(text):
+    lines=iter(line.strip() for line in text.splitlines() if line.strip())
+    first=next(lines,'')
+    return next(lines,'') if first.startswith('Companies:') else first
+
 def empty(text):
-    first=(text.strip().splitlines() or [''])[0]
-    return len(text.strip())<80 or (len(text)<600 and bool(EMPTY.search(first)))
+    first=response_head(text)
+    return (not first or len(text.strip())<80 or bool(re.match(r'^0 hits\b',first,re.I))
+            or (len(text)<600 and bool(EMPTY.search(first))))
+
+def stale_segment(text,since):
+    """StockScans explicitly dates discontinued March-FY segment series."""
+    match=re.search(r'^_?Latest segment data is (?:Q([1-4]) )?FY(\d{2}|\d{4})\b',text,re.M|re.I)
+    if not match: return False
+    year=int(match[2])+(2000 if len(match[2])==2 else 0)
+    q=int(match[1] or 4)
+    return date(year-int(q<4),(6,9,12,3)[q-1],(30,30,31,31)[q-1])<since
 
 def ident(prefix,args):
     return safe(prefix)[:70]+'_'+tag(args)
@@ -148,7 +162,9 @@ class Collector:
         return got['id']
     def cached(self,rel,key):
         """A request is cached when its file exists or the request ledger maps it to identical registered content."""
-        path=self.study/self.requests.get(key,rel)
+        prior=self.requests.get(key,rel)
+        if prior.startswith('empty:'): return None
+        path=self.study/prior
         if not path.exists(): path=self.study/rel
         if path.exists():
             self.hits+=1
@@ -160,7 +176,7 @@ class Collector:
             self.hits+=1
             return prior[6:]
     def forget(self,key,text):
-        first=(text.strip().splitlines() or ['empty reply'])[0][:200]
+        first=(response_head(text) or 'empty reply')[:200]
         self.requests[key]='empty:'+first
         return first
     def ask(self,tool,args,rel):
@@ -169,9 +185,8 @@ class Collector:
         why=self.remembered(key)
         if why is not None: return None,key,why
         text=self.cached(rel,key)
-        if text is None:
-            text=self.live(tool,args)
-            if empty(text): return None,key,self.forget(key,text)
+        if text is None: text=self.live(tool,args)
+        if empty(text): return None,key,self.forget(key,text)
         return text,key,None
     def fetch(self,name,tool,args,issuer,report,title=None,source_type='stockscans_report',limits='NA',track=True):
         sid=safe(name)
@@ -179,7 +194,17 @@ class Collector:
         text,key,why=self.ask(tool,args,rel)
         self.done.add((issuer,report))
         if text is None:
-            if track: self.gap(issuer,report,'provider returned: '+why)
+            reason='provider returned: '+why
+            if report=='segments': reason=args['period']+' '+reason
+            if track: self.gap(issuer,report,reason)
+            if not track or report in ('statements','segments'): self.gap(issuer,report,reason,True)
+            return None
+        if report=='segments' and stale_segment(text,date.fromisoformat(self.win['from'])):
+            reason=args['period']+' segment series ends before the study window'
+            self.gap(issuer,report,reason)
+            self.gap(issuer,report,reason,True)
+            self.save_source(rel,text,dict(id=sid,title=title,source_type='structured extract',issuer=issuer,
+                             url='mcp:stockscans/'+key,limitations=reason),key,report)
             return None
         if TRUNCATED.search(text):
             limits='Truncated by provider' if limits=='NA' else limits+'; truncated by provider'
@@ -234,14 +259,12 @@ class Collector:
         rel=f'raw/stockscans/{name}.txt'
         text,key,_=self.ask('getConcallSummary',args,rel)
         self.done.add((k,'concallSummary'))
-        if text is None:
-            self.gap(k,'concallSummary','provider returned no concall summaries')
-            self.quarters[k]={f'quarter {i+1}':'gap: provider returned no concall summaries' for i in range(q)}
-            return
+        # No summaries does not mean no original calls. Still run the filing fallback.
+        text=text or ''
         cut=TRUNCATED.search(text)
         if cut: self.gap(k,'concallSummary','response truncated by provider',True)
         url='mcp:stockscans/getConcallSummary '+json.dumps(args,sort_keys=True)
-        self.save_source(rel,text,dict(id=name,title=f'{k} concall summaries full response',
+        if text: self.save_source(rel,text,dict(id=name,title=f'{k} concall summaries full response',
                                        source_type='structured extract',issuer=k,url=url,limitations='Truncated by provider' if cut else 'NA'),key)
         refs=[(quarter(a),b) for a,b in REFERENCE.findall(text)]
         first_ref=re.search(r'^\[\d+\]',text,re.M)
@@ -264,6 +287,15 @@ class Collector:
             known={label for label,_ in listed}
             listed+=[(label,link) for label,link in found if label not in known and (oldest is None or order(label)<oldest)][:max(0,q-len(listed))]
         quarters={}
+        if 'quarter_labels' in self.win:
+            links=dict(listed)
+            labels=self.win['quarter_labels']
+            if pages and any(x not in complete and x not in links for x in labels) and not searched:
+                found=self.transcripts(k)
+                searched=True
+            if searched:
+                for label,link in found: links.setdefault(label,link)
+            listed=[(label,links.get(label,'NA')) for label in labels]
         for label,link in listed[:q]:
             if label in complete:
                 sid=safe(f'{k}_concallSummary_{label.replace(" ","_")}')
@@ -348,12 +380,20 @@ class Collector:
             if empty(text) or (total is None and parts and text==parts[-1][1]):
                 break
             if TRUNCATED.search(text): short.append(f'page {start} truncated by provider')
+            span=re.search(r'\bpages?\s+(\d+)(?:[-–](\d+))? of (\d+)',text.splitlines()[0],re.I)
+            if span:
+                first,last,count=int(span[1]),int(span[2] or span[1]),int(span[3])
+                if first!=start or not first<=last<=min(count,start+n-1) or total not in (None,count):
+                    short.append(f'unexpected page range at {start}')
+                    break
+                n=last-first+1
             parts.append((start,text))
             total=total or pages_of(text)
             if total: end=min(end,total)
             start+=n
         if not parts: return None,0,total,short
-        read=start-1
+        read=min(start-1,end)
+        if total and read<end:short.append(f'incomplete: read {read} of {total} pages')
         if limit is None and read>=MAX_PAGES and (total is None or total>MAX_PAGES): short.append(f'stopped at page {MAX_PAGES}')
         return '\n\n'.join(f'<!-- readDocument fromPage={s} -->\n{t.strip()}' for s,t in parts)+'\n',read,total,short
     def interviews(self,k,max_pages=10):
@@ -447,6 +487,16 @@ def collect(ns):
     issuers=ns.issuers.split(',') if ns.issuers else approved
     if not set(issuers)<=set(approved): raise SystemExit('Not in soic_material.issuers: '+', '.join(sorted(set(issuers)-set(approved))))
     only=set(ns.only.split(',')) if ns.only else None
+    from collection_review import load,save,report
+    cycle=load(base/'cycle.json')
+    if cycle.get('scope')!='industry' or cycle.get('workflow_version') not in ('5.4.0','5.5.0'):
+        raise SystemExit('Industry v5.4 or v5.5 collection only')
+    if cycle['status'] not in ('collecting','awaiting-coverage-review'):
+        raise SystemExit('Collection closed; use targeted reads during research')
+    if not all(run.win.get(k) for k in ('annual_labels','quarter_labels')):
+        raise SystemExit('Confirm annual_labels and quarter_labels before collection')
+    cycle.update(status='collecting',collection_review={})
+    save(base/'cycle.json',cycle)
     run.codex=connect(ns)
     try:
         for k in issuers: run.issuer(k,only)
@@ -461,7 +511,7 @@ def collect(ns):
     gaps={k:[r for r,ids in v.items() if all(x.startswith('gap:') for x in ids)] for k,v in run.found.items()}
     print(json.dumps(dict(calls=run.calls,cache_hits=run.hits,gaps={k:v for k,v in gaps.items() if v},partial=run.partial,
                           quarter_gaps={k:[q for q,v in m.items() if v.startswith('gap:')] for k,m in run.quarters.items()},
-                          routing=route(ns.study,budget=ns.budget)),ensure_ascii=False))
+                          coverage=report(base,load(base/'research_spec.json'),load(base/'cycle.json'))),ensure_ascii=False))
 
 def educate(ns):
     """Optional: one targeted SOIC lesson search per confirmed question the written reports leave unexplained."""

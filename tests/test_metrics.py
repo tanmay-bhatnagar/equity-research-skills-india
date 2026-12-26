@@ -17,7 +17,8 @@ class Metrics(unittest.TestCase):
 
     def test_values(self):
         cases=[
-            (orders.book_to_revenue,(150,100),1.5),
+            (orders.book_to_revenue,(150,100),1.5),(orders.implied_execution,(100,30,110),20),
+            (f.component_share,([1,3],8),50),(f.component_share,(2,8),25),
             (f.asset_turnover,(80,40),2),(f.capex_intensity,(0,50),0),(f.market_cap,(5,20),100),
             (f.price_earnings,(15,3),5),(f.enterprise_value,(100,-20,5),85),(f.ev_multiple,(100,10),10),
             (f.difference,(5,8),-3),(f.convert_units,(5000,.001),5),
@@ -48,7 +49,8 @@ class Metrics(unittest.TestCase):
     def test_invalid(self):
         for fn,args in [(f.price_earnings,(5,-1)),(f.market_cap,(5,0)),(f.convert_units,(5,-2)),(f.growth,(2,-1)),(f.margin,(2,0)),(f.cagr,(1,2,0)),(d.number,(None,)),
                         (d.number,('nan',)),(d.number,('inf',)),(p.mean,([],)),(p.median,([2,None],)),
-                        (p.weighted_mean,([1],[0])),(d.comparable,(['t','kg'],)),(f.free_cash_flow,(3,-2))]:
+                        (p.weighted_mean,([1],[0])),(d.comparable,(['t','kg'],)),(f.free_cash_flow,(3,-2)),
+                        (orders.implied_execution,(-1,2,1)),(f.component_share,([5,4],8)),(f.component_share,([-1],8)),(f.component_share,([],8)),(f.component_share,(1,0))]:
             with self.assertRaises(ValueError):
                 fn(*args)
 

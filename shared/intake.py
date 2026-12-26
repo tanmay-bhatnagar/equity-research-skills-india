@@ -15,6 +15,9 @@ def material(spec, cycle, sources, matrix, base, final=False):
     import quality
     from route_material import load_routes, routable, windows
     m = spec['soic_material']
+    if cycle.get('workflow_version')=='5.5.0' or 'collection_review' in cycle or cycle.get('status') in ('collecting','awaiting-coverage-review') or 'quarter_labels' in windows(spec):
+        from collection_review import check
+        check(base,spec,cycle)
     require(cycle['provider_check']['status']=='live' and spec.get('confirmation'), 'Confirm scope and live provider first')
     catalog = {r['id']:r for r in sources}
     education = quality.education(spec, catalog)
@@ -38,7 +41,9 @@ def material(spec, cycle, sources, matrix, base, final=False):
                     and catalog[k]['issuer']==entity and name in catalog[k]['title'] for k in ids)),
                     f'{entity} {name} missing, mislabelled or unexplained')
     routes = load_routes(base)
-    unrouted = {k for k,r in catalog.items() if routable(r)} - routes.keys()
+    removed=set(m.get('removed_issuers',[]))-set(m['issuers'])
+    require(not any(r['issuer'] in removed for r in routes.values()),'Rebuild routing after peer changes')
+    unrouted = {k for k,r in catalog.items() if routable(r) and r['issuer'] not in removed} - routes.keys()
     require(not unrouted, 'Run route_material.py for '+', '.join(sorted(unrouted)))
     path = base/'intelligence.json'
     packet = json.loads(path.read_text()) if path.exists() else {}

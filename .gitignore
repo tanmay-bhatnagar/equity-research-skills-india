@@ -35,6 +35,9 @@
 !/requirements.txt
 !/shared/archive_cycle.py
 !/shared/check_release.py
+!/shared/collection_review.py
+!/shared/industry55.py
+!/tests/test_industry55.py
 !/shared/contracting_metric_set.py
 !/shared/coverage_check.py
 !/shared/data_validation.py

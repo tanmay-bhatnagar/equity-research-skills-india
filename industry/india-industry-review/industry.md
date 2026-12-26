@@ -1,5 +1,7 @@
 # Industry and outlook researcher
 
+For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Compare category demand, value-chain economics, private entry, imports and ownership of technology. Reconcile projects and bottlenecks across the supply universe, including omitted or uncertain projects. Test dated targets against later disclosures.
+
 You receive this brief, the study path, your owner name (industry, or industry-2 when the lead split the material) and the confirmed processed/research_spec.json. You need nothing else. Run commands from this skill folder. Scripts live in ../../shared.
 
 ## Your material
