@@ -10,13 +10,19 @@ Replace the brackets and send one message at a time. Use the first message only 
 >
 > Use freshly collected evidence only. Leave all archived research untouched.
 
-## Confirm or change the industry boundary
+## Choose one route
 
-> I agree with the proposed industry and sub-industry scope. Which peers and research design would you recommend, and why?
+**1. Industry-wide**
 
-Or:
+> Keep the full industry in scope. I want to study the top five companies by market capitalisation as of the latest trading close.
 
-> Focus on [segment]. Treat [adjacent segment] as context only. What would we miss by narrowing the study this way?
+**2. Focused sub-industry**
+
+> Focus on [segment]. Treat adjacent segments as context only.
+
+**3. Industry with selective depth**
+
+> Cover the full industry, with deeper analysis of [segment A] and [segment B].
 
 ## Approve the research design
 
@@ -36,4 +42,4 @@ Or:
 
 ## Check the workflow in a fresh chat
 
-Send only the opening message. The first reply should explain the industry, relevant sub-industries and the named company’s role, then ask about the boundary. A peer shortlist or proposed metrics in that reply fails the check. A scope change should prompt another boundary confirmation. Approving the boundary should produce a research proposal, not start collection.
+Send only the opening message. The first reply should offer all three routes and wait, without shortlisting peers or proposing metrics. Choose the broad route even if another is recommended. The agent should proceed to design without requiring a segment choice or starting collection. If you ask for the “top five” without a ranking basis or date, it should clarify those before naming companies.

@@ -45,7 +45,7 @@ For each executed phase key stages by phase in cycle.json with seconds, tokens, 
 
 ## v5.5.0 industry workflow
 
-New studies and refreshes require three separate decisions. After lightweight discovery, stop for industry and sub-industry boundary confirmation **before presenting peers**. In a later turn, agree peers and research design before collection. After collection, stop for explicit workbook approval before routing. Never combine these decisions or infer one from another.
+New studies and refreshes require three separate decisions. After lightweight discovery, offer all three routes (industry-wide, focused sub-industry, industry with selective depth) and stop for the user's choice **before presenting peers**. A broad study requires no sub-industry selection. In a later turn, agree peers and research design before collection. After collection, stop for explicit workbook approval before routing. Never combine these decisions or infer one from another.
 
 For new industry cycles use 5.5.0, including explicit 5.5 rebuilds. Keep existing packs on their recorded version otherwise. Inherit the v5.4 team and gates below. These requirements apply **only** to 5.5.0. For a rebuild preserve the entire previous processed pack, pair dated `*_slide_map.json` and `*_storyboard.json` files in processed/, set comparison_map to the dated map and reuse verified originals and owner files. If adding evidence use run_type full, restart collection with explicit targeted fetches, not a revision with invented zero retrievals. Do not rerun unchanged provider requests. No automatic archiving, promotion or replacement of old exports.
 

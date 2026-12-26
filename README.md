@@ -88,7 +88,7 @@ Company slides use the supplied pack and shared helpers offline. Run python3 sha
 
 ### Start an industry review
 
-Use the [opening and follow-up messages](industry_message_templates.md) one at a time. After lightweight read-only discovery, the first reply stops at the industry and sub-industry boundary. Confirm it before the agent proposes peers and metrics.
+Use the [opening and follow-up messages](industry_message_templates.md) one at a time. After lightweight read-only discovery, the first reply offers three routes: study the whole industry, focus on one sub-industry, or cover the industry with extra depth in selected segments. You choose before the agent proposes peers and metrics.
 
 Confirm two years of history and three forward years by default. The industry workflow teaches through numbers without financial modelling. Use published forecasts, announced plans and qualitative alternatives. Do not generate independent projections or target prices. Keep hypothetical teaching examples separate from the outlook. Choose financial peers separately from the wider supply universe. The team maps investment timelines, capacity and demand, profit pools and shifts in earnings potential. Every forward input and output carries a label in the data and slides. The new record format applies to new industry work, leaving prior packs intact.
 

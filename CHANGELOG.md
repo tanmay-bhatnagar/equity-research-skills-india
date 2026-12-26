@@ -2,7 +2,7 @@
 
 ## 5.5.0 · 27 December 2026
 
-Industry scoping now stops for boundary confirmation before proposing peers. Research design and workbook approval remain separate decisions. Added [message templates and a fresh-chat acceptance check](industry_message_templates.md).
+Industry scoping now offers three routes before proposing peers: industry-wide, focused sub-industry or industry with selective depth. The user chooses; narrowing is optional. Research design and workbook approval remain separate decisions. Added [message templates and a fresh-chat acceptance check](industry_message_templates.md).
 
 Industry 5.5 adds original-document coverage independent of provider success, protects owner merges, requires comparative industry and capacity visuals, insight and metric continuity, materiality and causal review, distinct document and insight accounting and stage-level token reporting when host counters exist. Includes 5.4 collection improvements below. Company workflow remains 5.3.0.
 

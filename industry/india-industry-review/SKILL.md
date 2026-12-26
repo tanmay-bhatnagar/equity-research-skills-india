@@ -9,7 +9,7 @@ Follow the [v5.5.0 industry workflow](../../shared/quality.md#v550-industry-work
 
 Deliver an explanatory PowerPoint and, once discussion starts, one living summary. No further report stage. Identify the user's current intent first. For follow-ups, approved deck cleanup or discussion, resume directly at that action. A request to talk or edit this skill never triggers research.
 
-**Mandatory first-turn stop for new studies and refreshes.** After lightweight read-only discovery, complete only step 1. Explain sector → industry → sub-industries, locate any named company, recommend a boundary and ask the user to confirm or change it. End the reply there. Keep discovery leads internal. Do not name or shortlist peers, propose metrics, periods or a research design, or begin collection. Naming a company or asking for a full study is not boundary approval.
+**Mandatory first-turn stop for new studies and refreshes.** After lightweight read-only discovery, complete only step 1. Explain sector → industry → sub-industries, locate any named company and offer all three routes below. Ask the user to choose or confirm one and end the reply there. Keep discovery leads internal. Do not name or shortlist peers, propose metrics, periods or a research design, or begin collection. Naming a company or asking for a full study is not boundary approval.
 
 ## Storytelling using numbers
 
@@ -110,15 +110,21 @@ For each new or explicitly refreshed study, start with lightweight StockScans di
 
 Start with the stock or industry the user names. Use lightweight read-only discovery to identify exposures, explain sector → industry → relevant sub-industries in plain language and locate the business in the value chain. For diversified firms distinguish material businesses and overlaps. Avoid letting a listing classification or the candidate silently define the market.
 
-Propose a reasoned boundary. Distinguish the primary subject, areas for deeper treatment, adjacent or global context, and exclusions. Explain what a wider or narrower study would teach or miss when breadth matters. Offer deeper segmentation where useful or requested. Keep a broad review broad when chosen. Discuss until the intended depth, geography and business scope are clear before shortlisting firms. Skip settled choices.
+Present three numbered choices tailored to the industry. Briefly explain what each covers and misses. Recommend one with a reason, but let the user decide. If the brief already indicates a preference, mark it for confirmation alongside the alternatives.
+
+1. **Industry-wide** — cover the main segments and how their economics differ. No sub-industry selection required.
+2. **Focused sub-industry** — study one segment in depth. Treat adjacent activities as context only.
+3. **Industry with selective depth** — retain the broad industry comparison and investigate one or more named segments in greater depth.
 
 Separately diagnose how firms earn returns. Identify the likely drivers of demand, pricing, cost, capital needs and risk and how they differ by segment. Multiple characteristics can coexist or change over time. Explain which comparisons, histories and tests they suggest. Treat this diagnosis as provisional and seek evidence that could overturn it.
 
-**STOP — wait for a separate user reply confirming the boundary.** If the user changes it, restate the revised boundary and stop again for confirmation. Skip already answered questions, never the stop. Boundary approval unlocks step 2 only.
+**STOP — wait for a separate user reply confirming the boundary.** Choosing any offered route, even one not recommended, confirms it if geography, scope and depth are clear. Otherwise clarify only unresolved choices. For a custom change, restate the revised boundary and stop again for confirmation. Boundary approval unlocks step 2 only.
 
 ### 2. Agree the research design
 
 Propose peers and design now. Stop for explicit design approval before creating files or starting collection. This approval does not replace the later Excel workbook decision.
+
+For “top N”, agree the ranking basis (such as market capitalisation or revenue) and date before naming firms. A representative sample is an alternative, not a ranking. Keep a broad study broad and group financial comparisons by comparable economics rather than averaging unlike businesses.
 
 Start with what the user wants to be able to explain. Propose a concise design using the [research specification](presentation-guide.md). Connect each learning question to an economic mechanism, competing explanation, required observations and intended comparison or analysis. Recommend and justify representative firms, comparable subgroups, metrics and exceptions, distinct observation windows, outlook, reading time and depth. Discuss unresolved choices together. Do not ask the user to design the study or repeat decisions already supplied.
 
