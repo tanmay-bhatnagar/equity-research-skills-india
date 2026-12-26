@@ -279,7 +279,10 @@ class Quality(unittest.TestCase):
             self.assertIn('Truncated',rows['A_concall_response_4q']['limitations'])
             self.assertNotIn('Truncated',(root/rows['A_concallSummary_Q1_FY27']['path']).read_text())
             calls=len(run.codex.calls)
-            again=sf.Collector(root,run.codex,0);again.issuer('A')
+            again=sf.Collector(root,run.codex,0);again.issuer('A');again.save()
+            self.assertEqual(len(run.codex.calls)-calls,0)
+            self.assertTrue(json.loads((root/'processed/research_spec.json').read_text())['soic_material']['reports']['A']['growthCatalysts'].startswith('gap: provider returned: No growth'))
+            retry=sf.Collector(root,run.codex,0,retry=True);retry.issuer('A')
             self.assertEqual(len(run.codex.calls)-calls,3)
             routes=rm.route(root)
             self.assertEqual(routes['finance']['sources'],4)
@@ -297,6 +300,9 @@ class Quality(unittest.TestCase):
         import stockscans_fetch as sf
         self.assertFalse(sf.refused('Sugar export quota rose.\nErrors in prior-period revenue were restated.'))
         self.assertTrue(sf.refused('Error: rate limit exceeded'))
+        self.assertTrue(sf.refused('StockScans: too many requests, retry later.\n'+'request detail '*60))
+        self.assertTrue(sf.refused('{"error": "internal server error"}'))
+        self.assertFalse(sf.refused('## Forensic — A Ltd\nAn error in revenue recognition was restated; rate limits on exports. '+'detail '*60))
         self.assertFalse(sf.empty('Guidance for A Ltd\nManagement said no capex guidance is available this year. '+'detail '*20))
         heads=['Q4 FY2026','Q3 FY2026']
         body='\n'.join(f'## Concall Summary — A Ltd, {h} [{n}]\n\n'+'talk '*40 for n,h in enumerate(heads,1))
@@ -323,6 +329,78 @@ class Quality(unittest.TestCase):
             self.assertTrue(m['reports']['B']['segments'].startswith('gap:') and m['reports']['B']['deepDive'].startswith('gap:'))
             rows={r['id']:r for r in __import__('route_material').read_rows(Path(tmp)/'processed/source_register.csv')}
             self.assertEqual((rows['A_deepDive_01']['issuer'],rows['A_deepDive_01']['title']),('A','A deepDive 1 History'))
+    def test_transcripts(self):
+        import stockscans_fetch as sf, route_material as rm
+        def pages(total,dense=False,count=True):
+            def reply(a):
+                if a['fromPage']>total: return ''
+                if dense and a['maxPages']>5: return 'x\n[Truncated at 40,000 characters. Ask for fewer companies or periods to see the rest.]'
+                last=min(total,a['fromPage']+a['maxPages']-1)
+                head=f'{a["ssUrls"][0]} ({total} pages)\n' if count else a['ssUrls'][0]+'\n'
+                return head+''.join(f'page {p} remarks '*10+'\n' for p in range(a['fromPage'],last+1))
+            return reply
+        labels=['Q2 FY27','Q1 FY27','Q4 FY26','Q3 FY26']
+        for case,reply,calls,limits in (('counted',pages(25),[(1,10),(11,10),(21,5)],'Full transcript, 25 of 25 pages'),
+                                        ('dense',pages(8,True),[(1,10),(1,5),(6,3)],'Full transcript, 8 of 8 pages'),
+                                        ('uncounted',pages(12,count=False),[(1,10),(11,10),(21,10)],'page count not reported')):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                run=self.collector(root,{'getConcallSummary':self.concall(labels,3),'readDocument':reply},quarters=4,transcript_pages='all')
+                run.concalls('A');run.save()
+                reads=[(a['fromPage'],a['maxPages']) for t,a in run.codex.calls if t=='readDocument']
+                self.assertEqual(reads,calls)
+                sid='A_concall_transcript_Q3_FY26_full'
+                self.assertEqual(json.loads((root/'processed/research_spec.json').read_text())['soic_material']['concalls']['A']['Q3 FY26'],sid)
+                row={r['id']:r for r in rm.read_rows(root/'processed/source_register.csv')}[sid]
+                self.assertIn(limits,row['limitations'])
+                self.assertTrue(rm.recovery(row))
+                text=(root/row['path']).read_text()
+                self.assertIn('page 1 remarks',text);self.assertIn(f'page {8 if case=="dense" else 12} remarks',text)
+        lost='\n'.join(f'## Concall Summary — A Ltd, {h} [{n}]\n\n'+'talk '*40 for n,h in enumerate(['Q2 FY27','Q1 FY27'],1))+'\n[Truncated at 40,000 characters.]'
+        hits=[('2026-10-26','Automated Earnings Call Transcript','q2'),('2026-08-10','Earnings Call Transcript','q1'),
+              ('2026-05-21','Automated Earnings Call Transcript','auto'),('2026-05-20','Earnings Call Transcript','q4'),
+              ('2026-02-12','Earnings Call Transcript','q3'),('2025-11-10','Earnings Call Transcript','old'),('2026-02-01','Earnings Call - Intimation','notice')]
+        search='\n\n'.join(f'- {d} · A Ltd · {t}\n  > management said\n  https://x/{u}.pdf#page=3' for d,t,u in hits)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            replies={'getConcallSummary':lost,'searchDocuments':search,'readDocument':pages(3)}
+            run=self.collector(root,replies,quarters=4,transcript_pages='all')
+            run.concalls('A');run.save()
+            quarters=json.loads((root/'processed/research_spec.json').read_text())['soic_material']['concalls']['A']
+            self.assertEqual(quarters,{'Q2 FY27':'A_concallSummary_Q2_FY27','Q1 FY27':'A_concall_transcript_Q1_FY27_full',
+                                       'Q4 FY26':'A_concall_transcript_Q4_FY26_full','Q3 FY26':'A_concall_transcript_Q3_FY26_full'})
+            links={a['ssUrls'][0] for t,a in run.codex.calls if t=='readDocument'}
+            self.assertEqual(links,{'https://x/q1.pdf','https://x/q4.pdf','https://x/q3.pdf'})
+            search_args=next(a for t,a in run.codex.calls if t=='searchDocuments')
+            self.assertEqual((search_args['docType'],search_args['dateTo']),('Earnings Call','2026-03-31'))
+            n=len(run.codex.calls)
+            sf.Collector(root,run.codex,0).concalls('A')
+            self.assertEqual(len(run.codex.calls),n)
+        with tempfile.TemporaryDirectory() as tmp:
+            run=self.collector(Path(tmp),{'getConcallSummary':lost,'searchDocuments':'0 hits.','readDocument':pages(3)},quarters=4,transcript_pages='all')
+            run.concalls('A');run.save()
+            quarters=json.loads((Path(tmp)/'processed/research_spec.json').read_text())['soic_material']['concalls']['A']
+            self.assertEqual(quarters['Q1 FY27'],'gap: Q1 FY27 summary missing or truncated by provider; no transcript URL listed or found by search')
+            self.assertIn('transcript search found no further calls',quarters['unlisted 3'])
+        self.assertEqual([sf.fiscal(__import__('datetime').date.fromisoformat(d)) for d in ('2026-02-12','2026-05-20','2026-08-10','2026-10-26')],
+                         ['Q3 FY26','Q4 FY26','Q1 FY27','Q2 FY27'])
+        for header,count in (('https://x/a.pdf · Pages 1–10 of 25','25'),('Page 1 of 31','31'),('https://x/a.pdf (18 pages)','18'),
+                             ('The filing has 22 pages.','22'),('https://x/a.pdf\nManagement remarks\nNo count here\nOur annual report of 300 pages',None)):
+            self.assertEqual(sf.pages_of(header+'\nremarks'),int(count) if count else None)
+        self.assertTrue(sf.past_end('readDocument: Error: fromPage 31 exceeds the page count'))
+        self.assertFalse(sf.past_end('readDocument: Error: rate limit exceeded, retry after 60 seconds'))
+        with tempfile.TemporaryDirectory() as tmp:
+            def limited(a):
+                if a['fromPage']>1: raise sf.Stop('readDocument: Error: rate limit exceeded')
+                return 'https://x/a.pdf\n'+'remarks '*50
+            run=self.collector(Path(tmp),{'getConcallSummary':self.concall(labels,3),'readDocument':limited},quarters=4,transcript_pages='all')
+            with self.assertRaises(sf.Stop):run.concalls('A')
+    def test_provider_extract(self):
+        self.lean()
+        self.sources['O']['url']='mcp:stockscans/getFinancialStatements {}'
+        with self.assertRaisesRegex(ValueError,'provider extracts as original'):q.synthesis(self.s,self.c,self.sources,self.items,self.a,self.claims)
+        self.sources['O']['url']='https://assets.example/annual.pdf#page=6'
+        q.synthesis(self.s,self.c,self.sources,self.items,self.a,self.claims)
     def test_merge_rebuild(self):
         import route_material as rm
         from coverage_check import FIELDS
@@ -478,6 +556,15 @@ class Quality(unittest.TestCase):
             if lean: rm.route(root)
             self.r['research'].update(findings=['F'],limitations=[],retests=[],checks={},inputs_sha256=gate('inputs')['inputs_sha256'])
             if lean:
+                request=dict(id='X',inputs=['C'],period='FY24',unit='%')
+                pre={k:v for k,v in analysis.items() if k!='synthesis'}
+                for change,error in ((dict(),'neither ledgered'),(dict(id='C'),'not a derived'),(dict(gap='input not published'),None)):
+                    request.update(change)
+                    if 'gap' in change: request['id']='X'
+                    save('analysis',dict(pre,findings=dict(industry=dict(claims_for_finance=[request]))))
+                    if error:
+                        with self.assertRaisesRegex(ValueError,error):gate('inputs')
+                    else: gate('inputs')
                 save('analysis',analysis)
                 self.r['research']['inputs_sha256']=gate('research')['inputs_sha256']
             else: save('review',self.r)

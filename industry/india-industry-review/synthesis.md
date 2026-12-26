@@ -8,7 +8,7 @@ Use processed/intelligence.json, analysis.json (findings by owner), coverage.csv
 
 ## Synthesis
 
-Write analysis.json synthesis keyed by finding ID. Compare companies and segments. Explain divergences and changes, who benefits, structural versus cyclical forces, scale, second-order effects, shifting constraints, leading indicators, counterevidence and what would reverse each conclusion. Link every tested intelligence ID with its result and the primary locator or gap. originals must be primary evidence, never a provider summary. Answer every confirmed question, including explicit unknowns. Run `python3 -B ../../shared/validate_research.py STUDY --gate research` until it passes.
+Write analysis.json synthesis keyed by finding ID. Compare companies and segments. Explain divergences and changes, who benefits, structural versus cyclical forces, scale, second-order effects, shifting constraints, leading indicators, counterevidence and what would reverse each conclusion. Link every tested intelligence ID with its result and the primary locator or gap. originals must be primary evidence (filing pages, transcripts, official data or broker notes), never a provider summary or a StockScans extract such as the structured statements, which the research gate rejects. Answer every confirmed question, including explicit unknowns. Run `python3 -B ../../shared/validate_research.py STUDY --gate research` until it passes.
 
 ## Storyboard
 

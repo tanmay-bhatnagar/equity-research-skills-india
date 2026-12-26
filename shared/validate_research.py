@@ -113,6 +113,13 @@ def check(root, gate):
     for x in analysis['contradictions']:
         require(x['status'] in ['resolved','qualified','excluded'],x['claim']+' requires resolution')
     claims=unique(rows('financials',FINANCIALS),'id')
+    if lean and isinstance(analysis['findings'],dict):
+        for owner,part in analysis['findings'].items():
+            for n,x in enumerate(part.get('claims_for_finance',[]) if isinstance(part,dict) else [],1):
+                require(isinstance(x,dict) and isinstance(x.get('id'),str) and x['id'].strip(),
+                        f'{owner} claims_for_finance {n} needs the claim id finance will ledger')
+                if x['id'] in claims: require(claims[x['id']]['kind']=='derived',x['id']+' requested calculation is not a derived claim')
+                else: require(len(str(x.get('gap','')).split())>=2,x['id']+' requested calculation neither ledgered nor explained as a gap')
     reviewed={k for k,v in sources.items() if v['read_status']=='reviewed'}
     with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
         coverage_check(stream,reviewed=reviewed,claims=claims,cutoff=cutoff,final=gate!='inputs',sessions=not lean)

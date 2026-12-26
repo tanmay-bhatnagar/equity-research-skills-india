@@ -23,7 +23,8 @@ def windows(spec):
     w=spec['periods'].get('collection')
     require(isinstance(w,dict),'Record periods.collection: annual_years, quarters, baseline_quarters, from, transcript_pages')
     for k,low in WINDOWS.items():
-        require(type(w.get(k)) is int and w[k]>=low,'periods.collection.'+k)
+        require((k=='transcript_pages' and w.get(k)=='all') or (type(w.get(k)) is int and w[k]>=low),
+                'periods.collection.'+k+(' ("all", or pages per quarter, 0 for gaps)' if k=='transcript_pages' else ''))
     require(date.fromisoformat(w['from'])<=date.fromisoformat(spec['cutoff']),'periods.collection.from after cutoff')
     return w
 

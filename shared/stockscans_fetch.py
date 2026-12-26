@@ -6,7 +6,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from route_material import register, route, locked, safe, read_rows, write_rows, columns, windows, IST, REPORT_KEYS
 
-STOP=re.compile(r'^\W*(error\b|rate limit|unauthori[sz]ed|expired token|too many requests|quota exceeded|request timed out)',re.I)
+STOP=re.compile(r'^\W*(error|failed|failure)\b|\b(rate.?limit(ed)?|unauthori[sz]ed|forbidden|expired token|invalid token|too many requests|'
+                r'quota (exceeded|exhausted)|request timed out|service unavailable|internal server error|temporarily unavailable)\b',re.I)
 EMPTY=re.compile(r'\b0 hits\b|^\W*no\b.{0,60}\b(found|available|coverage)\b|not (yet )?(available|covered)',re.I)
 TRUNCATED=re.compile(r'^\[Truncated at [^\]]*\]',re.M)
 SECTIONS=re.compile(r'Sections \(pass section=N[^\n]*\n(?:[ \t]*\n)?((?:[ \t]*\d+\.[^\n]*(?:\n|$))+)')
@@ -15,10 +16,34 @@ QUARTER=r'Q\s*[1-4]\s*FY\s*\d{2,4}'
 CALL=re.compile(r'^## Concall Summary\b[^\n]*?('+QUARTER+r')[^\n]*$',re.M)
 REFERENCE=re.compile(r'^\[\d+\][^\n]*?concall,\s*('+QUARTER+r')\s*[—–-]+\s*(\S+)\s*$',re.M)
 NEXT=re.compile(r'\boffset\D{0,20}(\d+)',re.I)
+PAGES=re.compile(r'\bpages?\s+\d+(?:\s*[-–]\s*\d+)?\s+of\s+(\d{1,4})\b|\b(?:of|has|total(?: of)?)\s+(\d{1,4})\s+pages?\b'
+                 r'|\((\d{1,4})\s+pages?\)|\b(\d{1,4})\s+pages?\s+(?:in )?total\b',re.I)
+PAST_END=re.compile(r'\b(from)?pages?\b.{0,60}\b(beyond|exceed\w*|out of range|invalid|greater than)\b|\b(beyond|exceed\w*)\b.{0,40}\b(last page|page count|\d+ pages?)\b',re.I)
+OUTAGE=re.compile(r'rate.?limit|quota|too many|timed out|unauthori[sz]ed|forbidden|token|unavailable|server error',re.I)
+ENTRY=re.compile(r'^- (\d{4}-\d{2}-\d{2}) · [^\n]*· ([^\n]*)\n(?:[ \t]*>[^\n]*\n)*[ \t]*(https?://\S+)',re.M)
+MAX_PAGES=100
+PROVIDER_NOTE='Provider extract, not a filing; check figures a conclusion depends on against the filing'
 
 def quarter(label):
     n,y=re.fullmatch(r'Q\s*([1-4])\s*FY\s*(\d{2,4})',label.strip(),re.I).groups()
     return f'Q{n} FY{y[-2:]}'
+
+def fiscal(day):
+    """Quarter reported on a call held that day, for a March fiscal year: calls follow the quarter they discuss."""
+    n,fy={1:(3,0),2:(3,0),3:(3,0),4:(4,0),5:(4,0),6:(4,0),7:(1,1),8:(1,1),9:(1,1)}.get(day.month,(2,1))
+    return f'Q{n} FY{(day.year+fy)%100:02d}'
+
+def order(label):
+    n,y=re.fullmatch(r'Q([1-4]) FY(\d{2})',label).groups()
+    return int(y)*4+int(n)
+
+def pages_of(text):
+    """Page count from the reply's header lines only, so page text quoting another document's length is ignored."""
+    m=PAGES.search('\n'.join(text.strip().splitlines()[:3]))
+    return int(next(g for g in m.groups() if g)) if m else None
+
+def past_end(error):
+    return bool(PAST_END.search(error)) and not OUTAGE.search(error)
 
 def tag(args):
     return hashlib.sha256(json.dumps(args,sort_keys=True).encode()).hexdigest()[:8]
@@ -73,7 +98,9 @@ def connect(ns):
     return Codex(binary,ns.server)
 
 def refused(text):
-    return len(text)<400 and bool(STOP.search(text))
+    """Judged by what the first line says, whatever the reply's length. Report headings and table rows are content."""
+    head=next((x.strip() for x in text.splitlines() if x.strip()),'')
+    return len(head)<=300 and not head.startswith(('#','|','>','[','- ')) and bool(STOP.search(head))
 
 def empty(text):
     first=(text.strip().splitlines() or [''])[0]
@@ -88,8 +115,8 @@ def keep_or_drop(study,rel,created,row):
     return row
 
 class Collector:
-    def __init__(self,study,codex,pause):
-        self.study,self.codex,self.pause=Path(study),codex,pause
+    def __init__(self,study,codex,pause,retry=False):
+        self.study,self.codex,self.pause,self.retry=Path(study),codex,pause,retry
         self.base=self.study/'processed'
         self.spec=json.loads((self.base/'research_spec.json').read_text())
         self.win=windows(self.spec)
@@ -126,18 +153,34 @@ class Collector:
         if path.exists():
             self.hits+=1
             return path.read_text(encoding='utf-8')
-    def fetch(self,name,tool,args,issuer,report,title=None,source_type='stockscans_report',limits='NA',track=True):
-        sid=safe(name)
-        rel=f'raw/stockscans/{sid}.txt'
+    def remembered(self,key):
+        """An empty reply recorded in the ledger is not requested again unless retry is set."""
+        prior=self.requests.get(key,'')
+        if prior.startswith('empty:') and not self.retry:
+            self.hits+=1
+            return prior[6:]
+    def forget(self,key,text):
+        first=(text.strip().splitlines() or ['empty reply'])[0][:200]
+        self.requests[key]='empty:'+first
+        return first
+    def ask(self,tool,args,rel):
+        """Returns (text, key, reason); text is None when the provider returned nothing, now or on an earlier run."""
         key=f'{tool} '+json.dumps(args,sort_keys=True)
+        why=self.remembered(key)
+        if why is not None: return None,key,why
         text=self.cached(rel,key)
         if text is None:
             text=self.live(tool,args)
-            self.done.add((issuer,report))
-            if empty(text):
-                if track: self.gap(issuer,report,'provider returned: '+(text.strip().splitlines() or ['empty reply'])[0][:200])
-                return None
+            if empty(text): return None,key,self.forget(key,text)
+        return text,key,None
+    def fetch(self,name,tool,args,issuer,report,title=None,source_type='stockscans_report',limits='NA',track=True):
+        sid=safe(name)
+        rel=f'raw/stockscans/{sid}.txt'
+        text,key,why=self.ask(tool,args,rel)
         self.done.add((issuer,report))
+        if text is None:
+            if track: self.gap(issuer,report,'provider returned: '+why)
+            return None
         if TRUNCATED.search(text):
             limits='Truncated by provider' if limits=='NA' else limits+'; truncated by provider'
             self.gap(issuer,report,f'{sid} truncated by provider',True)
@@ -154,7 +197,7 @@ class Collector:
         if want('statements'):
             for period,n in (('annual',w['annual_years']),('quarterly',math.ceil((w['quarters']+w['baseline_quarters'])/4))):
                 self.fetch(f'{k}_statements_{period}_{n}y','getFinancialStatements',dict(companyKey=k,period=period,years=n),k,
-                           'statements',title=f'{k} financial statements {period}',source_type='structured extract')
+                           'statements',title=f'{k} financial statements {period}',source_type='structured extract',limits=PROVIDER_NOTE)
         for report in ('businessOverview','growthCatalysts','guidance','forensic'):
             if want(report): self.fetch(f'{k}_{report}','getCompanyReport',dict(companyKeys=[k],reportType=report),k,report)
         if want('deepDive'): self.deep_dive(k)
@@ -184,16 +227,14 @@ class Collector:
             else:
                 self.found[k]['deepDive'].append(self.last)
     def concalls(self,k):
-        """Verify every expected quarter. Split complete summaries; recover truncated quarters from transcript pages."""
+        """Verify every expected quarter. Split complete summaries; recover the rest from their original transcripts."""
         q,pages=self.win['quarters'],self.win['transcript_pages']
         args=dict(companyKeys=[k],numQuarters=q)
         name=safe(f'{k}_concall_response_{q}q')
         rel=f'raw/stockscans/{name}.txt'
-        text=self.cached(rel,'getConcallSummary '+json.dumps(args,sort_keys=True))
-        if text is None:
-            text=self.live('getConcallSummary',args)
+        text,key,_=self.ask('getConcallSummary',args,rel)
         self.done.add((k,'concallSummary'))
-        if empty(text):
+        if text is None:
             self.gap(k,'concallSummary','provider returned no concall summaries')
             self.quarters[k]={f'quarter {i+1}':'gap: provider returned no concall summaries' for i in range(q)}
             return
@@ -201,8 +242,7 @@ class Collector:
         if cut: self.gap(k,'concallSummary','response truncated by provider',True)
         url='mcp:stockscans/getConcallSummary '+json.dumps(args,sort_keys=True)
         self.save_source(rel,text,dict(id=name,title=f'{k} concall summaries full response',
-                                       source_type='structured extract',issuer=k,url=url,limitations='Truncated by provider' if cut else 'NA'),
-                         'getConcallSummary '+json.dumps(args,sort_keys=True))
+                                       source_type='structured extract',issuer=k,url=url,limitations='Truncated by provider' if cut else 'NA'),key)
         refs=[(quarter(a),b) for a,b in REFERENCE.findall(text)]
         first_ref=re.search(r'^\[\d+\]',text,re.M)
         body_end=min(x.start() for x in (cut,first_ref) if x) if (cut or first_ref) else len(text)
@@ -215,6 +255,14 @@ class Collector:
             end=heads[i+1].start() if i+1<len(heads) else body_end
             complete[label]=text[h.start():end].rstrip()+'\n'
         listed=refs or [(label,'NA') for label in seen]
+        searched=pages and (len(listed)<q or any(link=='NA' for label,link in listed[:q] if label not in complete))
+        if searched:
+            found=self.transcripts(k)
+            links=dict(found)
+            listed=[(label,links.get(label,'NA') if link=='NA' else link) for label,link in listed]
+            oldest=min((order(label) for label,_ in listed),default=None)
+            known={label for label,_ in listed}
+            listed+=[(label,link) for label,link in found if label not in known and (oldest is None or order(label)<oldest)][:max(0,q-len(listed))]
         quarters={}
         for label,link in listed[:q]:
             if label in complete:
@@ -230,24 +278,84 @@ class Collector:
                 continue
             self.gap(k,'concallSummary',f'{label} summary missing or truncated',True)
             if pages and link!='NA': quarters[label]=self.recover(k,label,link,pages)
-            else: quarters[label]=f'gap: {label} summary missing or truncated by provider; '+('no transcript URL listed' if link=='NA' else 'transcript '+link)
+            else: quarters[label]=f'gap: {label} summary missing or truncated by provider; '+(
+                ('no transcript URL listed or found by search' if searched else 'no transcript URL listed') if link=='NA' else 'transcript '+link)
         why='reference list truncated by provider' if cut and not refs else f'provider listed only {len(listed)} of {q} calls'
+        if searched: why+='; transcript search found no further calls'
         for i in range(len(listed),q):
             quarters[f'unlisted {i+1}']='gap: '+why
         if not complete: self.gap(k,'concallSummary','no complete quarter summary returned')
         self.quarters[k]=quarters
+    def transcripts(self,k):
+        """Earnings-call transcripts in the quarter window, newest first, as (quarter, link); an issuer's own transcript is
+        preferred to an automated one. Used only when the summary reply lists no link for a quarter."""
+        q=self.win['quarters']
+        args=dict(query='earnings call transcript',companyKeys=[k],docType='Earnings Call',sort='newest',limit=30,
+                  dateFrom=str(self.cutoff-timedelta(days=92*q+120)),dateTo=str(self.cutoff))
+        key='searchDocuments '+json.dumps(args,sort_keys=True)
+        path=self.base/'transcript_links.json'
+        store=json.loads(path.read_text()) if path.exists() else {}
+        if key in store and (store[key] or not self.retry):
+            self.hits+=1
+        else:
+            text=self.live('searchDocuments',args)
+            store[key]=[[day,title.strip(),link.split('#')[0]] for day,title,link in ENTRY.findall(text) if 'transcript' in title.lower()]
+            with locked(self.base): path.write_text(json.dumps(store,indent=1,ensure_ascii=False)+'\n')
+        best={}
+        for day,title,link in store[key]:
+            label=fiscal(date.fromisoformat(day))
+            if label not in best or ('automated' in best[label][1].lower() and 'automated' not in title.lower()):
+                best[label]=(link,title)
+        return [(label,link) for label,(link,_) in best.items()]
     def recover(self,k,label,link,pages):
-        sid=safe(f'{k}_concall_transcript_{label.replace(" ","_")}_p1-{pages}')
+        """Read a quarter's original transcript: the whole filing when pages is 'all', else its first pages."""
+        whole=pages=='all'
+        sid=safe(f'{k}_concall_transcript_{label.replace(" ","_")}_'+('full' if whole else f'p1-{pages}'))
         rel=f'raw/originals/{sid}.txt'
-        args=dict(ssUrls=[link],fromPage=1,maxPages=pages)
-        key='readDocument '+json.dumps(args,sort_keys=True)
+        key='readDocument '+json.dumps(dict(ssUrls=[link],pages=pages),sort_keys=True)
+        if self.remembered(key) is not None: return f'gap: {label} transcript unreadable; {link}'
         text=self.cached(rel,key)
         if text is None:
-            text=self.live('readDocument',args)
-            if empty(text): return f'gap: {label} transcript unreadable; {link}'
+            text,read,total,short=self.read_transcript(link,None if whole else pages)
+            if text is None:
+                self.forget(key,'transcript unreadable')
+                return f'gap: {label} transcript unreadable; {link}'
+            if not whole: scope=f'Pages 1-{read} only'
+            elif total: scope=f'Full transcript, {read} of {total} pages'
+            else: scope='Whole transcript read until the provider returned no further pages; page count not reported'
+            if short: self.gap(k,'concallSummary',f'{label} transcript: '+'; '.join(short),True)
+            limits='; '.join([scope,*short,'recovers a truncated concall summary'])
+        else:
+            limits='recovers a truncated concall summary'
+            if TRUNCATED.search(text): self.gap(k,'concallSummary',f'{label} transcript: a page was truncated by provider',True)
         got=self.save_source(rel,text,dict(id=sid,title=f'{k} concall transcript {label}',publisher=k,source_type='transcript',
-                             issuer=k,period=label,url=link,limitations=f'Pages 1-{pages} only; recovers a truncated concall summary'),key)
+                             issuer=k,period=label,url=link,limitations=limits),key)
         return got if got==sid else f'gap: {label} transcript identical to another source; not recovered'
+    def read_transcript(self,link,limit=None):
+        """Ten pages per call until the reported page count, the limit or a reply past the end. A truncated reply is read
+        again in smaller page ranges. Returns (text, pages read, page count or None, shortfalls)."""
+        parts,start,size,total,short=[],1,10,None,[]
+        end=limit or MAX_PAGES
+        while start<=end:
+            n=min(size,end-start+1)
+            try: text=self.live('readDocument',dict(ssUrls=[link],fromPage=start,maxPages=n))
+            except Stop as e:
+                if parts and total is None and past_end(str(e)): break
+                raise
+            if TRUNCATED.search(text) and n>1:
+                size=max(1,n//2)
+                continue
+            if empty(text) or (total is None and parts and text==parts[-1][1]):
+                break
+            if TRUNCATED.search(text): short.append(f'page {start} truncated by provider')
+            parts.append((start,text))
+            total=total or pages_of(text)
+            if total: end=min(end,total)
+            start+=n
+        if not parts: return None,0,total,short
+        read=start-1
+        if limit is None and read>=MAX_PAGES and (total is None or total>MAX_PAGES): short.append(f'stopped at page {MAX_PAGES}')
+        return '\n\n'.join(f'<!-- readDocument fromPage={s} -->\n{t.strip()}' for s,t in parts)+'\n',read,total,short
     def interviews(self,k,max_pages=10):
         offset,page=0,1
         while True:
@@ -334,7 +442,7 @@ def collect(ns):
     base=Path(ns.study)/'processed'
     if not fresh(base,ns.max_age_hours):
         raise SystemExit(f'Run stockscans_fetch.py preflight first: collection needs a live statement check from the last {ns.max_age_hours:g} hours')
-    run=Collector(ns.study,None,ns.sleep)
+    run=Collector(ns.study,None,ns.sleep,ns.retry_empty)
     approved=run.spec['soic_material']['issuers']
     issuers=ns.issuers.split(',') if ns.issuers else approved
     if not set(issuers)<=set(approved): raise SystemExit('Not in soic_material.issuers: '+', '.join(sorted(set(issuers)-set(approved))))
@@ -344,7 +452,7 @@ def collect(ns):
         for k in issuers: run.issuer(k,only)
         if not only or 'valuation' in only:
             run.fetch('valuation_'+tag(sorted(approved)),'getValuation',dict(companyKeys=sorted(approved)),'peer set','valuation',
-                      title='Peer valuation snapshot',source_type='structured extract',track=False)
+                      title='Peer valuation snapshot',source_type='structured extract',limits=PROVIDER_NOTE,track=False)
     except Stop as e:
         print(json.dumps(dict(stopped=str(e),calls=run.calls,cache_hits=run.hits)))
         raise SystemExit(2)
@@ -428,6 +536,7 @@ def main():
     c.add_argument('study',type=Path);c.add_argument('--issuers');c.add_argument('--only',help='e.g. forensic,deepDive,statements,valuation')
     c.add_argument('--sleep',type=float,default=2.1);c.add_argument('--budget',type=int,default=600000)
     c.add_argument('--max-age-hours',type=float,default=6)
+    c.add_argument('--retry-empty',action='store_true',help='Ask again for replies that came back empty on an earlier run')
     e=sub.add_parser('educate',help='Optional targeted SOIC lesson search for an unexplained industry mechanism')
     e.add_argument('study',type=Path);e.add_argument('--question',required=True);e.add_argument('--reason',required=True)
     e.add_argument('--query',required=True);e.add_argument('--session');e.add_argument('--limit',type=int,default=3)

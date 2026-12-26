@@ -122,6 +122,7 @@ def synthesis(spec,c,sources,items,a,claims):
     findings=a['synthesis']
     originals={k for k,v in sources.items() if v['read_status']=='reviewed' and
                v['source_type'] not in ('stockscans_report','soic_session','broker')}
+    provider={k for k in originals if lean(c) and sources[k].get('url','').startswith('mcp:')}
     tested=set()
     need(findings and {x['question'] for x in findings.values()}==set(branches),'Unanswered branch')
     for key,x in findings.items():
@@ -132,6 +133,8 @@ def synthesis(spec,c,sources,items,a,claims):
             words(x['tests'][k],'result explanation')
             need(x['tests'][k]['result'] in ('supports','conflicts','qualifies','unverified'),'Invalid reconciliation')
         tested.update(links)
+        cited=set(x['originals'])&provider
+        need(not cited,key+' cites provider extracts as original evidence: '+', '.join(sorted(cited))+'; cite the filing')
         ids(x['originals'],originals,'originals',True)
         if not x['originals']: need(x['status']=='unresolved','Missing original evidence')
         need(x['status'] in ('supported','qualified','unresolved','contradicted'),'Finding status')
