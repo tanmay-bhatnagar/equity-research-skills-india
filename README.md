@@ -56,7 +56,11 @@ The industry workflow fetches through that connection from the shell with `share
 
 ```mermaid
 flowchart LR
-  A[Confirm scope] --> B[Extract evidence]
+  A[Confirm scope] --> I[Industry: collect and inventory originals]
+  I --> J{Approve coverage and peers?}
+  J -->|Change scope| I
+  J -->|Approve| B[Extract evidence]
+  A -->|Company| B
   B --> C[Check original disclosures]
   C --> D[Synthesise and verify]
   D --> E[Challenge the storyboard]
@@ -87,7 +91,13 @@ Confirm two years of history and three forward years by default. The industry wo
 
 > Read equity-research-skills-india/industry/india-industry-review/SKILL.md and run it from the beginning. I want to understand Indian hospitals as a first-time investor. Discuss the industry boundary and economics with me before proposing peers, periods and metrics. Use ./my-research as the research root.
 
-After confirmation, a helper fetches every peer's SOIC written reports, concall summaries, management interviews and segments once, then routes each item to the industry or financial researcher. The researchers build on those reports rather than redoing them and check material claims against specific pages of the original filings. Missing company data falls back to original disclosures. If the comparison is still unusable, choose a replacement before it changes. A service outage stops the run. One fresh reviewer challenges the research and storyboard before production and another checks the exported deck. Your PowerPoint is ready for review only after both checks.
+**Confirm scope first.** This authorises collection only. The lead collects each peer’s five SOIC written reports, concall summaries, management interviews and segment data once. It checks issuer and exchange archives (NSE/BSE) for original disclosures independently of provider results. A link is not a reviewed document, and several pages of one filing are not several filings. Incomplete call summaries require full transcript recovery for affected quarters or an explicit gap.
+
+**Review the Excel workbook before analysis.** Check Coverage, Evidence and Originals for missing companies, periods, substitutions and access failures. Explicitly approve the workbook and peer set, or ask for changes. Changes trigger a revised workbook and another pause. Even complete coverage requires approval. The company workflow does not add this checkpoint.
+
+**After approval**, the lead coordinates six roles. Industry and financial researchers own separate evidence, checking material conclusions against original pages. A synthesis author turns the findings into comparative exhibits, including changes in profit pools and a capacity calendar where disclosures permit. A reviewer challenges missing insights, inconsistent metric definitions and unsupported causal claims before production. The producer builds the deck and a separate reviewer checks the exact export.
+
+An offline presentation can test synthesis and review, but cannot establish whether live collection found all relevant filings. Compare retrieval counts and stage-level token usage only where recorded; unavailable usage is not zero.
 
 During discussion the assistant maintains one discussion_summary.docx, reports substantive changes and revisits open questions. Your own observations remain separate from analyst interpretations. Close or resume discussion whenever you like.
 
