@@ -27,9 +27,13 @@ def windows(spec):
     require(date.fromisoformat(w['from'])<=date.fromisoformat(spec['cutoff']),'periods.collection.from after cutoff')
     return w
 
+RECOVERY='_concall_transcript_'
+
+def recovery(row):
+    return row['source_type']=='transcript' and RECOVERY in row['id'] and 'recovers a truncated concall summary' in row['limitations']
+
 def routable(row):
-    return row['source_type'] in ('stockscans_report','broker','soic_session') or \
-        (row['source_type']=='transcript' and 'concall transcript' in row['title'])
+    return row['source_type'] in ('stockscans_report','broker','soic_session') or recovery(row)
 
 def columns():
     from validate_research import SOURCES
@@ -57,7 +61,8 @@ def safe(text):
     return re.sub(r'[^A-Za-z0-9._-]+','_',text).strip('_')[:80]
 
 def register(study,row):
-    """Append one source under the register lock. Re-registering identical content is a no-op."""
+    """Append one source under the register lock. Re-registering identical content is a no-op and returns the existing row,
+    so callers must use the returned id and path."""
     study=Path(study);base=study/'processed'
     file=(study/row['path']).resolve()
     require(row['path'].startswith('raw/') and file.is_relative_to((study/'raw').resolve()) and file.is_file(),'Register files under raw/ only')
@@ -70,6 +75,8 @@ def register(study,row):
             if r['id']==row['id'] or r['path']==row['path']:
                 require(r['id']==row['id'] and r['path']==row['path'] and r['sha256']==row['sha256'],'Conflicting source '+row['id'])
                 return r
+        same=next((r for r in rows if r['sha256']==row['sha256']),None)
+        if same: return same
         rows.append(row)
         write_rows(path,columns(),rows)
     return row
@@ -78,8 +85,10 @@ def load_routes(base):
     return {r['source_id']:r for r in read_rows(Path(base)/'routing.csv')}
 
 def report_of(row):
-    special={'broker':'broker','soic_session':'education','transcript':'concallRecovery'}
+    special={'broker':'broker','soic_session':'education'}
     if row['source_type'] in special: return special[row['source_type']]
+    if recovery(row): return 'concallRecovery'
+    if 'deepDive' in row['title']: return 'deepDive'
     return next((k for k in REPORT_KEYS if k in row['title']),'other')
 
 def base_owner(row,report):
@@ -88,77 +97,107 @@ def base_owner(row,report):
         return 'finance' if FINANCIAL_SECTION.search(section) else 'industry'
     return OWNERS.get(report,'industry')
 
-def route(study,assign=(),budget=600000):
-    """Each owner receives whole issuers. Split an owner only when its routed material exceeds the byte budget."""
+def route(study,assign=(),budget=600000,rebalance=False):
+    """Each owner receives whole issuers. Split an owner only when its routed material exceeds the byte budget.
+    Later runs keep existing owners. Sector-wide material (issuer NA) goes to the primary owner. New issuers go to the least-loaded
+    bucket, opening a new one past the budget only before any researcher has written an intelligence file."""
     with locked(Path(study)/'processed'):
-        return _route(Path(study),assign,budget)
+        return _route(Path(study),assign,budget,rebalance)
 
-def _route(study,assign,budget):
+def family(owner):
+    return owner.split('-')[0]
+
+def _route(study,assign,budget,rebalance):
     base=study/'processed'
     sources=[r for r in read_rows(base/'source_register.csv') if routable(r)]
-    existing=load_routes(base)
+    existing={} if rebalance else load_routes(base)
     overrides=dict(x.split('=',1) for x in assign)
     fresh={}
     for r in sources:
         report=report_of(r)
         size=(study/r['path']).stat().st_size if r['path']!='NA' else 0
         fresh[r['id']]=dict(source_id=r['id'],issuer=r['issuer'],report=report,owner=base_owner(r,report),path=r['path'],bytes=size)
-    routes={}
-    if not existing:
-        for owner in sorted({x['owner'] for x in fresh.values()}):
-            mine=[x for x in fresh.values() if x['owner']==owner]
-            load={}
-            for x in mine: load[x['issuer']]=load.get(x['issuer'],0)+x['bytes']
+    issuers={x['issuer'] for x in fresh.values()}
+    for key in overrides:
+        require(key in fresh or key in issuers or key in OWNERS or key in REPORT_KEYS,'Unknown --assign key '+key)
+    routes={k:dict(x,owner=existing[k]['owner']) for k,x in fresh.items() if k in existing}
+    pending=[x for k,x in fresh.items() if k not in existing]
+    for owner in sorted({x['owner'] for x in pending}):
+        mine=[x for x in pending if x['owner']==owner]
+        load={}
+        for x in mine: load[x['issuer']]=load.get(x['issuer'],0)+x['bytes']
+        buckets,holder={},{}
+        for x in routes.values():
+            if family(x['owner'])==owner:
+                buckets[x['owner']]=buckets.get(x['owner'],0)+int(x['bytes'])
+                holder.setdefault(x['issuer'],x['owner'])
+        growing=bool(buckets)
+        started=any(base.glob('intelligence_*.json'))
+        if not growing:
             n=max(1,math.ceil(sum(load.values())/budget))
-            buckets=[[owner if i==0 else f'{owner}-{i+1}',0] for i in range(n)]
-            chosen={}
-            for issuer in sorted(load,key=lambda k:(-load[k],k)):
-                b=min(buckets,key=lambda y:y[1]);b[1]+=load[issuer];chosen[issuer]=b[0]
-            for x in mine: routes[x['source_id']]=dict(x,owner=chosen[x['issuer']])
-    else:
-        holder={(x['issuer'],x['owner'].split('-')[0]):x['owner'] for x in existing.values()}
-        for k,x in fresh.items():
-            routes[k]=dict(x,owner=existing[k]['owner']) if k in existing else dict(x,owner=holder.get((x['issuer'],x['owner']),x['owner']))
+            buckets={owner if i==0 else f'{owner}-{i+1}':0 for i in range(n)}
+        for issuer in sorted(load,key=lambda k:(-load[k],k)):
+            b=holder.get(issuer) or (owner if issuer=='NA' and owner in buckets else min(buckets,key=lambda y:(buckets[y],y)))
+            if growing and not started and issuer!='NA' and issuer not in holder and buckets[b] and buckets[b]+load[issuer]>budget:
+                i=len(buckets)+1
+                while f'{owner}-{i}' in buckets: i+=1
+                b=f'{owner}-{i}';buckets[b]=0
+            buckets[b]+=load[issuer]
+            for x in mine:
+                if x['issuer']==issuer: routes[x['source_id']]=dict(x,owner=b)
     for k,x in routes.items():
-        if k in overrides: x['owner']=overrides[k]
-        elif x['report'] in overrides: x['owner']=overrides[x['report']]
+        target=overrides.get(k) or overrides.get(x['report'])
+        if not target and x['issuer'] in overrides and family(overrides[x['issuer']])==family(x['owner']): target=overrides[x['issuer']]
+        if target: x['owner']=target
     write_rows(base/'routing.csv',FIELDS,sorted(routes.values(),key=lambda x:(x['owner'],x['issuer'],x['report'],x['source_id'])))
     summary={}
     for x in routes.values():
         s=summary.setdefault(x['owner'],dict(sources=0,bytes=0));s['sources']+=1;s['bytes']+=int(x['bytes'])
     return summary
 
+PART_KEYS=('findings','contradictions','arguments','projects_omission')
+
 def merge(study):
-    """Fold intelligence_<owner>.json, coverage_<owner>.csv and analysis_<owner>.json into the shared records."""
+    """Rebuild the shared intelligence, coverage, analysis findings, financials and projects from the per-owner files.
+    Validates everything before writing, so a failed merge leaves the shared records untouched."""
     from coverage_check import FIELDS as COVERAGE
     study=Path(study);base=study/'processed'
+    owner_of=lambda f:f.stem.split('_',1)[1]
     with locked(base):
-        path=base/'intelligence.json'
-        items=json.loads(path.read_text()) if path.exists() else {}
-        claimed={}
+        items,claimed={},{}
         for f in sorted(base.glob('intelligence_*.json')):
             for k,v in json.loads(f.read_text()).items():
                 require(k not in claimed,f'{k} extracted by both {claimed.get(k)} and {f.name}')
                 claimed[k]=f.name;items[k]=v
-        path.write_text(json.dumps(items,indent=1,ensure_ascii=False)+'\n')
-        rows={(r['entity'],r['question']):r for r in read_rows(base/'coverage.csv')}
-        owners={}
+        rows,owners={},{}
         for f in sorted(base.glob('coverage_*.csv')):
             for r in read_rows(f):
                 require(list(r)==COVERAGE,'coverage headers in '+f.name)
+                require(r['owner']==owner_of(f),f'{f.name} rows need owner {owner_of(f)}')
                 key=(r['entity'],r['question'])
-                require(key not in owners,f'{key} covered by both {owners.get(key)} and {f.name}')
+                require(key not in owners,f'{key} covered by both {owners.get(key)} and {f.name}; each question has one coverage owner')
                 owners[key]=f.name;rows[key]=r
-        if rows: write_rows(base/'coverage.csv',COVERAGE,list(rows.values()))
         a=base/'analysis.json'
-        analysis=json.loads(a.read_text()) if a.exists() else dict(findings={},contradictions=[],assumptions=[],datasets={},arguments={})
-        if not isinstance(analysis.get('findings'),dict): analysis['findings']={}
+        analysis=json.loads(a.read_text()) if a.exists() else dict(assumptions=[],datasets={})
+        findings,contradictions,arguments,omissions={},[],{},[]
         for f in sorted(base.glob('analysis_*.json')):
-            part=json.loads(f.read_text())
-            analysis['findings'][f.stem.split('_',1)[1]]=part.get('findings',part)
-            analysis['contradictions']=[x for x in analysis.get('contradictions',[]) if x.get('owner')!=f.stem.split('_',1)[1]]+part.get('contradictions',[])
-        a.write_text(json.dumps(analysis,indent=1,ensure_ascii=False)+'\n')
+            owner,part=owner_of(f),json.loads(f.read_text())
+            require(isinstance(part.get('findings',{}),dict),f.name+' findings must be an object')
+            findings[owner]=dict(part.get('findings',{}),**{k:v for k,v in part.items() if k not in PART_KEYS})
+            contradictions+=[dict(x,owner=owner) for x in part.get('contradictions',[])]
+            for k,v in part.get('arguments',{}).items():
+                require(k not in arguments,f'arguments for {k} written by two owners');arguments[k]=v
+            if part.get('projects_omission'): omissions.append(part['projects_omission'])
+        if findings:
+            analysis.update(findings=findings,contradictions=contradictions,arguments=arguments)
+            if omissions: analysis['projects_omission']=' '.join(omissions)
+            else: analysis.pop('projects_omission',None)
         tables={name:merge_table(base,name,key) for name,key in (('financials','id'),('projects','claim_id'))}
+        if claimed: (base/'intelligence.json').write_text(json.dumps(items,indent=1,ensure_ascii=False)+'\n')
+        if rows: write_rows(base/'coverage.csv',COVERAGE,list(rows.values()))
+        if findings: a.write_text(json.dumps(analysis,indent=1,ensure_ascii=False)+'\n')
+        for name,table in tables.items():
+            if table: write_rows(base/(name+'.csv'),*table)
         reg=base/'source_register.csv'
         sources=read_rows(reg)
         for r in sources:
@@ -167,7 +206,8 @@ def merge(study):
     outstanding={}
     for k,x in load_routes(base).items():
         if k not in items: outstanding.setdefault(x['owner'],[]).append(k)
-    return dict(extracted=len(items),coverage_rows=len(rows),outstanding={k:len(v) for k,v in outstanding.items()},**tables)
+    return dict(extracted=len(items),coverage_rows=len(rows),outstanding={k:len(v) for k,v in outstanding.items()},
+                **{k:len(v[1]) if v else None for k,v in tables.items()})
 
 def merge_table(base,name,key):
     """Owners write NAME_OWNER.csv; the shared NAME.csv is rebuilt from them. One owner per row ID."""
@@ -179,8 +219,7 @@ def merge_table(base,name,key):
             cols+=[c for c in r if c not in cols]
             require(r[key] not in owner,f'{name} {r[key]} written by both {owner.get(r[key])} and {f.name}')
             owner[r[key]]=f.name;rows[r[key]]=r
-    write_rows(base/(name+'.csv'),cols,list(rows.values()))
-    return len(rows)
+    return cols,list(rows.values())
 
 def mark(study,ids):
     base=Path(study)/'processed'
@@ -199,8 +238,9 @@ def main():
     cli=argparse.ArgumentParser(description=__doc__)
     sub=cli.add_subparsers(dest='command',required=True)
     r=sub.add_parser('route');r.add_argument('study',type=Path)
-    r.add_argument('--assign',action='append',default=[],metavar='SOURCE_OR_REPORT=OWNER')
+    r.add_argument('--assign',action='append',default=[],metavar='SOURCE_ISSUER_OR_REPORT=OWNER')
     r.add_argument('--budget',type=int,default=600000,help='Routed bytes per owner before splitting by issuer')
+    r.add_argument('--rebalance',action='store_true',help='Recompute every owner before researchers start')
     m=sub.add_parser('merge');m.add_argument('study',type=Path)
     a=sub.add_parser('add',help='Register a file a worker saved under raw/')
     a.add_argument('study',type=Path);a.add_argument('path')
@@ -210,12 +250,16 @@ def main():
     k=sub.add_parser('mark',help='Mark structured extracts or originals as reviewed after use')
     k.add_argument('study',type=Path);k.add_argument('ids',nargs='+')
     ns=cli.parse_args()
-    if ns.command=='route': out=route(ns.study,ns.assign,ns.budget)
-    elif ns.command=='merge': out=merge(ns.study)
-    elif ns.command=='mark': out=mark(ns.study,ns.ids)
-    else:
-        row={k:getattr(ns,k) for k in ('id','title','publisher','source_type','issuer','url','publication_date','period','basis','audit_status','supersession','limitations')}
-        out=register(ns.study,dict(row,path=ns.path,read_status='reviewed' if ns.reviewed else 'retrieved'))
+    try:
+        if ns.command=='route': out=route(ns.study,ns.assign,ns.budget,ns.rebalance)
+        elif ns.command=='merge': out=merge(ns.study)
+        elif ns.command=='mark': out=mark(ns.study,ns.ids)
+        else:
+            row={k:getattr(ns,k) for k in ('id','title','publisher','source_type','issuer','url','publication_date','period','basis','audit_status','supersession','limitations')}
+            out=register(ns.study,dict(row,path=ns.path,read_status='reviewed' if ns.reviewed else 'retrieved'))
+            if out['path']!=ns.path: raise ValueError(f'{ns.path} is identical to registered {out["id"]}; cite that ID and remove the copy')
+    except (ValueError,KeyError,OSError,json.JSONDecodeError) as e:
+        cli.error(f'{type(e).__name__}: {e}')
     print(json.dumps(out,ensure_ascii=False))
 
 if __name__=='__main__':

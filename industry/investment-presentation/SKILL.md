@@ -11,7 +11,7 @@ Start from the supplied brief, evidence register, source documents and financial
 
 Use this skill only for industry education. Explain economics, value capture and competing explanations in a self-contained, top-down primer. Route company assessments to the separate company workflow.
 
-Use [shared execution](../../shared/execution.md) sections PowerPoint production and Automatic reporting. Read the presentation section of the [shared evidence protocol](../../shared/evidence.md). Work offline in fresh context from approved IDs. Reuse [the PowerPoint library](../../shared/deck.py), pair SOIC reasoning with original evidence, and follow the [shared export contract](../../shared/records.md). Return datasets and source links for independent review. Report usage through ../../shared/usage.py once per run. Standalone builds must disclose missing checks and cannot claim a managed pass.
+Use [shared execution](../../shared/execution.md) sections PowerPoint production and Automatic reporting. Read the presentation section of the [shared evidence protocol](../../shared/evidence.md). Work offline in fresh context from approved IDs. Reuse [the PowerPoint library](../../shared/deck.py), pair SOIC reasoning with original evidence, and follow the [shared export contract](../../shared/records.md). Return datasets and source links for independent review. In a managed run the delivery gate writes usage.json; a standalone build reports usage through ../../shared/usage.py once. Standalone builds must disclose missing checks and cannot claim a managed pass.
 
 ## Storytelling using numbers
 

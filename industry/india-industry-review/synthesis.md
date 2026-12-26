@@ -12,8 +12,8 @@ Write analysis.json synthesis keyed by finding ID. Compare companies and segment
 
 ## Storyboard
 
-Write processed/storyboard.json from the evidence. Start with a detailed overview, use chapter transitions and add no filler. Each page cites what it uses with a specific contribution. Pair each SOIC interpretation with its primary test on the same page. Consider a chart for every quantitative finding and give a reason when you forgo one. Close every raised question. The industry is the subject. Any candidate comes late as a case study. Run `python3 -B ../../shared/validate_research.py STUDY --gate plan` and return the printed story_sha256.
+Write processed/storyboard.json from the evidence. Start with a detailed overview, use chapter transitions and add no filler. Each page cites what it uses with a specific contribution. Pair each SOIC interpretation with its primary test on the same page. Consider a chart for every quantitative finding and give a reason when you forgo one. Close every raised question. Map each prior page or exhibit from quality.prior_inventory in regression, which is empty on a first study. The industry is the subject. Any candidate comes late as a case study. Run `python3 -B ../../shared/validate_research.py STUDY --gate plan` and return the printed inputs_sha256 and story_sha256.
 
 ## Return
 
-Reply to the lead in at most 15 lines with the page count, the spine in one sentence per chapter, the material uncertainties, story_sha256 and blockers. No forecasts or financial models. Work at High effort at most and do not delegate.
+Reply to the lead in at most 15 lines with the page count, the spine in one sentence per chapter, the material uncertainties, inputs_sha256, story_sha256 and blockers. No forecasts or financial models. Work at High effort at most and do not delegate.

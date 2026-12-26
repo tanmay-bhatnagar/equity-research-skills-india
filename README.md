@@ -41,7 +41,7 @@ Open the **parent directory** in your AI host. Keep private work in a sibling fo
 
 > Read equity-research-skills-india/industry/investment-presentation/SKILL.md. Use only the supplied evidence in ./my-evidence to explain what drives profitability, how it differs across companies and what remains uncertain. Save the editable deck outside the repository.
 
-For managed research, connect your own [StockScans MCP](https://www.stockscans.in/mcp) account. If you use Codex CLI, register the server once, complete the browser login and start a fresh session.
+For managed research, connect your own [StockScans MCP](https://www.stockscans.in/mcp) account. Industry collection runs through the Codex CLI, so register the server there once, complete the browser login and start a fresh session.
 
 ```sh
 codex mcp add stockscans --url https://mcp.stockscans.in/mcp

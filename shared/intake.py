@@ -1,4 +1,4 @@
-"""Check SOIC synthesis before assigning research. Print only outstanding work."""
+"""Check SOIC intake before assigning research. Print only outstanding work."""
 import argparse, csv, json
 from pathlib import Path
 from coverage_check import FIELDS
@@ -26,13 +26,13 @@ def material(spec, cycle, sources, matrix, base, final=False):
         require(isinstance(calls,dict) and len(calls)==expected, f'{entity} concall quarters unverified: expected {expected}')
         for quarter, value in calls.items():
             row = catalog.get(value,{})
-            require((isinstance(value,str) and value.startswith('gap:') and value[4:].strip()) or (row.get('issuer')==entity and
+            require((isinstance(value,str) and value.startswith('gap:') and len(value[4:].split())>=2) or (row.get('issuer')==entity and
                     ((row['source_type']=='stockscans_report' and 'concallSummary' in row['title']) or row['source_type']=='transcript')),
                     f'{entity} {quarter} concall missing or unexplained')
     for entity, types in m['reports'].items():
         for name in MATERIAL:
             value = types.get(name)
-            gap = isinstance(value,str) and value.startswith('gap:') and value[4:].strip()
+            gap = isinstance(value,str) and value.startswith('gap:') and len(value[4:].split())>=2
             ids = value if isinstance(value,list) else [value]
             require(gap or (ids and all(isinstance(k,str) and catalog.get(k,{}).get('source_type')=='stockscans_report'
                     and catalog[k]['issuer']==entity and name in catalog[k]['title'] for k in ids)),
@@ -57,11 +57,8 @@ def material(spec, cycle, sources, matrix, base, final=False):
             require(catalog.get(sid,{}).get('source_type')=='stockscans_report' and catalog[sid]['read_status']=='reviewed', 'Wrong or unread source '+sid)
         if not row['report_ids'].strip():
             require(row['gap'].strip(), 'Explain missing SOIC report')
-        if row['gap'].strip():
-            jobs.setdefault(row['owner'],[]).append({k:row[k] for k in ('entity','question','gap','report_ids')})
-    for sid, x in packet.items():
-        if x['decision']=='test':
-            jobs.setdefault(x['owner'],[]).append(dict(source=sid,question=x['question'],check=x['check']))
+        if row['status']=='unresolved':
+            jobs.setdefault(row['owner'],[]).append(dict(task='resolve',entity=row['entity'],question=row['question'],gap=row['gap']))
     return jobs
 
 def check(spec, cycle, sources, matrix, base=None, final=False):
@@ -142,7 +139,8 @@ def main():
             if name=='coverage':
                 require(reader.fieldnames==FIELDS,'coverage headers')
             return list(reader)
-    jobs=check(read('research_spec'),read('cycle'),rows('source_register'),rows('coverage'),base)
+    try: jobs=check(read('research_spec'),read('cycle'),rows('source_register'),rows('coverage'),base)
+    except (ValueError,KeyError,TypeError) as e: cli.error(f'{type(e).__name__}: {e}')
     print(json.dumps(jobs.get(args.owner,[]) if args.owner else {k:len(v) for k,v in jobs.items()},ensure_ascii=False))
 
 if __name__=='__main__':

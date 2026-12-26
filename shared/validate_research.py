@@ -119,7 +119,7 @@ def check(root, gate):
     if modern or c.get('workflow_version')=='5.2.0' or 'issuers' in spec['soic_discovery']:
         from intake import check as intake_check
         with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
-            intake_check(spec,c,list(sources.values()),list(csv.DictReader(stream)),root/'processed',final=gate!='inputs')
+            intake_check(spec,c,list(sources.values()),list(csv.DictReader(stream)),root/'processed',final=lean or gate!='inputs')
         if lean: inputs.append('processed/routing.csv')
     if scope=='company':
         inputs.append('processed/management_delivery.csv')
@@ -303,6 +303,7 @@ def check(root, gate):
             print('approval_sha256',quality.sha(review['completeness']))
         if gate=='delivery': quality.match(b['pages'],review['presentation']['slides'])
     if gate=='delivery':
+        require(c.get('deck') and c.get('deck_sha256'),'cycle.json needs deck and deck_sha256')
         require(c['deck'] in c['output_paths'] and c['deck'].endswith('.pptx'),'deck path')
         deck=local(c['deck'])
         if scope=='company':
@@ -314,7 +315,6 @@ def check(root, gate):
         for slide in result['slides']:
             require(slide['sources'] and all(i in sources and sources[i]['read_status']=='reviewed' for i in slide['sources']),'slide references')
         verify_export(deck,result['slides'],analysis['datasets'],claims)
-    print(gate,'records consistent. Check actual source meaning, slide contents and independent review separately.')
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
@@ -330,5 +330,6 @@ if __name__=='__main__':
             for log in ns.log:
                 opts.extend(['--log',log])
             usage_report(opts)
+        print(ns.gate,'records consistent. Check actual source meaning, slide contents and independent review separately.')
     except (ValueError,KeyError,TypeError,ArithmeticError,OSError,zipfile.BadZipFile,ET.ParseError) as exc:
         cli.error(str(exc))

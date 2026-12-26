@@ -21,10 +21,11 @@ def managed(c):
 def sha(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
+PLACEHOLDERS=('','na','n/a','tbd','pending','-')
 def words(row,keys):
     for k in keys.split():
         v=row.get(k)
-        need(isinstance(v,str) and v.strip().lower() not in ('','na','n/a','tbd','pending','-'), 'Explain '+k)
+        need(isinstance(v,str) and v.strip().lower() not in PLACEHOLDERS, 'Explain '+k)
 
 def ids(values,allowed,what,empty=False):
     need(isinstance(values,list) and (empty or values) and len(set(values))==len(values)
@@ -57,7 +58,7 @@ def framework(spec):
         qs=ids(segment['questions'],f['branches'],'segment questions')
         used={m for q in qs for m in f['branches'][q]['metrics']}
         need(used<=relevant and set(segment['candidates'])-used==set(segment['omissions']),'Segment mismatch '+name)
-        for k in segment['omissions']:words(segment['omissions'],k)
+        for k,v in segment['omissions'].items():need(isinstance(v,str) and v.strip().lower() not in PLACEHOLDERS,'Explain omitted measure '+k)
     need({q for s in f['segments_map'].values() for q in s['questions']}==set(f['branches']),'Missing segment analysis')
     for key,v in f['excluded'].items(): words({'reason':v},'reason')
     need(set(f['excluded'])<={m for s in f['segments_map'].values() for m in s['omissions']},'Unexamined exclusion')
@@ -65,6 +66,7 @@ def framework(spec):
 
 def plan(c):
     phases=LEAN_PHASES if lean(c) else PHASES
+    for k in ('restart','run_type','fetches'): need(k in c,'cycle.json missing '+k)
     start=c['restart']
     need(start in phases,'Unknown restart')
     need(c['run_type'] in ('full','refresh','revision','offline'),'Run type')
@@ -107,7 +109,7 @@ def intelligence(spec,c,sources,items,root=None,partial=False):
         signature=' '.join(x['finding'].lower().split())
         need(signature not in seen or x['decision']=='duplicate','Repeated generic extraction '+k)
         seen.add(signature)
-        if root and sources[k]['source_type'] in ('stockscans_report','soic_session'):
+        if root and (sources[k]['source_type'] in ('stockscans_report','soic_session') or sources[k]['path'].endswith(('.txt','.md'))):
             path=(root/sources[k]['path']).resolve()
             need(path.is_relative_to((root/'raw').resolve()),'Outside evidence directory')
             data=path.read_bytes()
@@ -209,7 +211,7 @@ def storyboard(f,items,b,anchor,sources,claims,prior):
         need(1<=page<=len(pages) and all(i<=page for i,p in enumerate(pages,1) if q in p['raises']),'Question closed too early')
         if q in {x['question'] for x in f.values()}:
             need(any(f[k]['question']==q for k in pages[page-1]['findings']),'No linked answer')
-    regression(prior,b['regression'],range(1,len(pages)+1))
+    regression(prior,b.get('regression',{}),range(1,len(pages)+1))
     return sha([*anchor,prior,b])
 
 def match(pages,slides):
@@ -271,10 +273,12 @@ def approve(c,review,stamp,delivery=False):
 def telemetry(c):
     required=plan(c)
     for phase in required:
-        x=c['stages'][phase]
+        x=c.get('stages',{}).get(phase)
+        need(isinstance(x,dict),'cycle.json stages.'+phase+' missing')
         for k in ('seconds','tokens','retrievals','reused','rejected','rework'):
+            need(k in x,f'cycle.json stages.{phase}.{k} missing')
             v=x[k]
-            need((v is None and x.get('missing_reason')) or (type(v) in (int,float) and v>=0),'Invalid stage telemetry')
+            need((v is None and x.get('missing_reason')) or (type(v) in (int,float) and v>=0),f'Invalid stage telemetry {phase}.{k}')
     if c['run_type'] in ('revision','offline'):
         for phase,entry in c['stages'].items():
             need(entry['retrievals']==0,'Revision started collection in '+phase)

@@ -206,7 +206,7 @@ class Quality(unittest.TestCase):
                 (base/f'intelligence_{owner}.json').write_text(json.dumps({k:dict(self.items['R'],finding=(root/r['path']).read_text(),
                     passage=(root/r['path']).read_text(),owner=owner) for k,r in routes.items() if r['owner']==owner}))
             self.assertEqual(rm.merge(root)['outstanding'],{})
-            self.assertEqual(sum(map(len,run(True).values())),len(routes))
+            self.assertEqual(run(True),{})
             self.assertTrue(all(r['read_status']=='reviewed' for r in rm.read_rows(base/'source_register.csv')))
             reports['A']['segments']='gap:'
             with self.assertRaisesRegex(ValueError,'A segments'):run()
@@ -243,7 +243,8 @@ class Quality(unittest.TestCase):
             def call(self,tool,**args):
                 self.calls.append((tool,args))
                 key=tool+':'+args.get('reportType','')+str(args.get('section',''))+args.get('period','')+str(args.get('offset',''))
-                return replies.get(key,replies.get(tool,tool+' text '*20))
+                r=replies.get(key,replies.get(tool,key+' text '*20))
+                return r(args) if callable(r) else r
         (root/'processed').mkdir(exist_ok=True);(root/'raw').mkdir(exist_ok=True)
         (root/'processed/research_spec.json').write_text(json.dumps(dict(cutoff='2026-03-31',questions=['why'],
             periods=dict(history='FY26',forward='FY29',collection=dict(COLLECTION,**window)),soic_material=dict(issuers=['A']))))
@@ -255,7 +256,7 @@ class Quality(unittest.TestCase):
             'getCompanyReport:deepDive':'Companies: A\n\nSections (pass section=N for the rest):\n1. 1. History\n2. 2. Past financials\n3. 3. Risks\n\n### Section 1\n'+'history '*20,
             'getCompanyReport:deepDive2':'margins '*20,'getCompanyReport:deepDive3':'',
             'getSegments:annual':'0 hits. (no annual segment data for A Ltd. Single-segment companies do not report segments.)',
-            'getConcallSummary':self.concall(labels,2),'readDocument':'transcript remarks '*20,
+            'getConcallSummary':self.concall(labels,2),'readDocument':lambda a:'transcript remarks '*20+a['ssUrls'][0],
             'getManagementInterviews:':'interview '*20+' Showing 20. Pass offset 20 for more.','getManagementInterviews:20':'interview two '*20}
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
@@ -263,18 +264,19 @@ class Quality(unittest.TestCase):
             run.issuer('A');run.save()
             m=json.loads((root/'processed/research_spec.json').read_text())['soic_material']
             spec=m['reports']['A']
-            self.assertTrue(spec['growthCatalysts'].startswith('gap: No growth'))
+            self.assertTrue(spec['growthCatalysts'].startswith('gap: provider returned: No growth'))
             self.assertTrue(spec['segments']=='A_segments_quarterly')
+            self.assertTrue(m['partial']['A']['segments'][0].startswith('provider returned: 0 hits'))
             self.assertEqual(spec['deepDive'],['A_deepDive_01','A_deepDive_02'])
             self.assertEqual(spec['concallSummary'],['A_concallSummary_Q2_FY27','A_concallSummary_Q1_FY27'])
-            self.assertEqual(spec['managementInterviews'],['A_managementInterviews_p1','A_managementInterviews_p2'])
+            self.assertEqual(spec['managementInterviews'],['A_managementInterviews_2024-04-01_2026-03-31_p1','A_managementInterviews_2024-04-01_2026-03-31_p2'])
             self.assertEqual(list(m['concalls']['A'].values()),['A_concallSummary_Q2_FY27','A_concallSummary_Q1_FY27',
                 'A_concall_transcript_Q4_FY26_p1-3','A_concall_transcript_Q3_FY26_p1-3'])
-            self.assertEqual(len(m['partial']['A']['concallSummary']),2)
+            self.assertEqual(len(m['partial']['A']['concallSummary']),3)
             self.assertIn('section 3 Risks returned no content',m['partial']['A']['deepDive'])
             rows={r['id']:r for r in rm.read_rows(root/'processed/source_register.csv')}
             self.assertEqual(rows['A_deepDive_02']['title'],'A deepDive 2 Past financials')
-            self.assertIn('Truncated',rows['A_concall_response']['limitations'])
+            self.assertIn('Truncated',rows['A_concall_response_4q']['limitations'])
             self.assertNotIn('Truncated',(root/rows['A_concallSummary_Q1_FY27']['path']).read_text())
             calls=len(run.codex.calls)
             again=sf.Collector(root,run.codex,0);again.issuer('A')
@@ -291,6 +293,92 @@ class Quality(unittest.TestCase):
                 self.assertEqual(len(quarters),4)
                 self.assertEqual(sum(not v.startswith('gap:') for v in quarters.values()),1 if case=='one quarter only' else 0)
                 if case=='one truncated quarter': self.assertTrue(m['reports']['A']['concallSummary'].startswith('gap:'))
+    def test_collector_edges(self):
+        import stockscans_fetch as sf
+        self.assertFalse(sf.refused('Sugar export quota rose.\nErrors in prior-period revenue were restated.'))
+        self.assertTrue(sf.refused('Error: rate limit exceeded'))
+        self.assertFalse(sf.empty('Guidance for A Ltd\nManagement said no capex guidance is available this year. '+'detail '*20))
+        heads=['Q4 FY2026','Q3 FY2026']
+        body='\n'.join(f'## Concall Summary — A Ltd, {h} [{n}]\n\n'+'talk '*40 for n,h in enumerate(heads,1))
+        refs='\n'.join(f'[{n}] A Ltd – concall, Q{5-n} FY26 – https://x/{n}.pdf' for n in (1,2))
+        lost='\n'.join(f'## Concall Summary — A Ltd, {h} [{n}]\n\n'+'talk '*40 for n,h in enumerate(['Q2 FY27','Q1 FY27'],1))+'\n[Truncated at 40,000 characters.]'
+        replies={'getCompanyReport:deepDive':'Sections (pass section=N for the rest):\n1. 1. History\n\n### Section 1\n'+'history '*20,
+                 'getSegments':'segment table '*20,
+                 'getManagementInterviews:':'interview '*30+'\nCEO: offset obligations of 150 crore\nShowing 12 of 12.'}
+        for case,reply,expect in (('labels',body+'\n'+refs,['A_concallSummary_Q4_FY26','A_concallSummary_Q3_FY26']),
+                                  ('lost references',lost,['A_concallSummary_Q2_FY27','gap: Q1 FY27 summary missing or truncated by provider; no transcript URL listed'])):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
+                run=self.collector(Path(tmp),dict(replies,getConcallSummary=reply))
+                run.issuer('A');run.save()
+                m=json.loads((Path(tmp)/'processed/research_spec.json').read_text())['soic_material']
+                self.assertEqual(list(m['concalls']['A'].values()),expect)
+                self.assertEqual(m['reports']['A']['segments'],'A_segments_annual')
+                self.assertEqual(m['reports']['A']['managementInterviews'],'A_managementInterviews_2024-04-01_2026-03-31_p1')
+                self.assertEqual(m['reports']['A']['deepDive'],'A_deepDive_01')
+                if case=='lost references': self.assertIn('response truncated by provider',m['partial']['A']['concallSummary'])
+        with tempfile.TemporaryDirectory() as tmp:
+            run=self.collector(Path(tmp),dict(replies,getConcallSummary=body+'\n'+refs))
+            run.issuer('A');run.issuer('B');run.save()
+            m=json.loads((Path(tmp)/'processed/research_spec.json').read_text())['soic_material']
+            self.assertTrue(m['reports']['B']['segments'].startswith('gap:') and m['reports']['B']['deepDive'].startswith('gap:'))
+            rows={r['id']:r for r in __import__('route_material').read_rows(Path(tmp)/'processed/source_register.csv')}
+            self.assertEqual((rows['A_deepDive_01']['issuer'],rows['A_deepDive_01']['title']),('A','A deepDive 1 History'))
+    def test_merge_rebuild(self):
+        import route_material as rm
+        from coverage_check import FIELDS
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);base=root/'processed';base.mkdir()
+            row=dict(question='why',entity='A',soic_ids='',report_ids='R',primary_ids='O',claim_ids='C',as_of='2026-03-31',
+                     finding='f',status='supported',gap='NA',owner='industry')
+            rm.write_rows(base/'coverage_industry.csv',FIELDS,[row,dict(row,entity='B')])
+            (base/'analysis_industry.json').write_text(json.dumps(dict(findings=dict(claims_for_finance=[1]),
+                contradictions=[dict(claim='x',status='resolved')],projects_omission='services industry')))
+            for _ in range(2): rm.merge(root)
+            a=json.loads((base/'analysis.json').read_text())
+            self.assertEqual((len(a['contradictions']),a['contradictions'][0]['owner'],a['projects_omission']),(1,'industry','services industry'))
+            self.assertEqual(a['findings']['industry']['claims_for_finance'],[1])
+            rm.write_rows(base/'coverage_industry.csv',FIELDS,[row])
+            self.assertEqual(rm.merge(root)['coverage_rows'],1)
+            before=(base/'analysis.json').read_text()
+            rm.write_rows(base/'coverage_finance.csv',FIELDS,[dict(row,owner='finance')])
+            (base/'analysis_finance.json').write_text(json.dumps(dict(findings={'peer':1})))
+            with self.assertRaisesRegex(ValueError,'one coverage owner'):rm.merge(root)
+            self.assertEqual((base/'analysis.json').read_text(),before)
+            rm.write_rows(base/'coverage_finance.csv',FIELDS,[dict(row,owner='industry',question='how')])
+            with self.assertRaisesRegex(ValueError,'need owner finance'):rm.merge(root)
+    def test_incremental_route(self):
+        import route_material as rm
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'raw').mkdir()
+            def add(issuer,report,size):
+                k=f'{issuer}_{report}';(root/'raw'/k).write_text(k+'x'*size)
+                rm.register(root,dict(id=k,title=f'{issuer} {report}',publisher='StockScans',source_type='stockscans_report',issuer=issuer,
+                    url='mcp',publication_date='unknown',path='raw/'+k,read_status='retrieved'))
+            add('A','forensic',100);rm.route(root,budget=500)
+            for issuer in 'BCDE': add(issuer,'forensic',400)
+            rm.route(root,budget=500)
+            routes=rm.load_routes(root/'processed')
+            loads={}
+            for r in routes.values(): loads[r['owner']]=loads.get(r['owner'],0)+int(r['bytes'])
+            self.assertEqual(routes['A_forensic']['owner'],'finance')
+            self.assertEqual(len(loads),5)
+            self.assertTrue(all(v<=500 for v in loads.values()))
+            rm.route(root,assign=['C=finance-9'])
+            self.assertEqual(rm.load_routes(root/'processed')['C_forensic']['owner'],'finance-9')
+            with self.assertRaisesRegex(ValueError,'Unknown --assign'):rm.route(root,assign=['Z=finance'])
+            self.assertEqual(set(rm.route(root,budget=10**6,rebalance=True)),{'finance'})
+            rm.route(root,budget=500,rebalance=True)
+            (root/'processed/intelligence_finance.json').write_text('{}')
+            add('F','forensic',400);rm.route(root,budget=500)
+            self.assertIn(rm.load_routes(root/'processed')['F_forensic']['owner'],{r['owner'] for k,r in rm.load_routes(root/'processed').items() if k!='F_forensic'})
+    def test_omission_names(self):
+        segment=self.s['framework']['segments_map']['bank']
+        segment['candidates']['Free cash flow']=segment['candidates'].pop('FCF')
+        segment['omissions']={'Free cash flow':'deposits fund lending'}
+        self.s['framework']['excluded']={'Free cash flow':'deposits fund lending'}
+        q.framework(self.s)
+        segment['omissions']['Free cash flow']=''
+        with self.assertRaisesRegex(ValueError,'Explain omitted measure'):q.framework(self.s)
     def test_preflight(self):
         import stockscans_fetch as sf
         with tempfile.TemporaryDirectory() as tmp:
@@ -299,10 +387,12 @@ class Quality(unittest.TestCase):
             (root/'processed/cycle.json').write_text('{}')
             base=root/'processed'
             self.assertFalse(sf.fresh(base,6))
-            first,_=sf.preflight(root,run.codex);second,_=sf.preflight(root,run.codex)
+            sf.preflight(root,run.codex);sf.preflight(root,run.codex)
             cycle=json.loads((base/'cycle.json').read_text())
             self.assertEqual((len(run.codex.calls),cycle['provider_calls'],cycle.get('source_cache_hits')),(2,2,0))
-            self.assertNotEqual(first,second)
+            self.assertEqual(list((root/'raw').rglob('*')),[])
+            self.assertFalse((base/'source_register.csv').exists())
+            self.assertEqual(len(cycle['provider_check']['response_sha256']),64)
             self.assertEqual(cycle['provider_check']['basis'],'consolidated')
             self.assertTrue(sf.fresh(base,6))
             cycle['provider_check']['timestamp']='2026-01-01T00:00:00+05:30';(base/'cycle.json').write_text(json.dumps(cycle))
@@ -362,7 +452,7 @@ class Quality(unittest.TestCase):
                 prior_archive_path=None,start_timestamp=day+'T12:00:00+05:30',scope=scope,workers=['lead'],
                 company='firm',thesis_path=None,review_path='processed/review.json',discussion_path=None,
                 output_paths=['processed/review.json']))
-            types={k:'gap: unavailable' for k in (MATERIAL if lean else REPORTS)};types['guidance']='R'
+            types={k:'gap: not covered' for k in (MATERIAL if lean else REPORTS)};types['guidance']='R'
             soic=dict(soic_material=dict(issuers=['firm'],reports={'firm':types},
                       concalls={'firm':{'Q4 FY24':'gap: no calls held','Q3 FY24':'gap: no calls held'}})) if lean else \
                 dict(soic_discovery=dict(queries=['rates'],issuers=['firm'],reports={'firm':types},sessions=[],gaps=['missing']))

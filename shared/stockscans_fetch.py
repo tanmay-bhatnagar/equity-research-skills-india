@@ -1,18 +1,27 @@
-"""Fetch SOIC written material through a local Codex app-server connected to the StockScans MCP.
+"""Fetch SOIC written material through a local Codex app-server connected to the StockScans MCP (macOS or Linux).
 Saves each response under raw/, registers it and records every whole, partial and quarter-level gap.
 Collection reuses cached files; the preflight never does."""
-import argparse, json, math, os, queue, re, shutil, subprocess, threading, time
+import argparse, hashlib, json, math, os, queue, re, shutil, subprocess, threading, time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from route_material import register, route, locked, safe, read_rows, write_rows, columns, windows, IST, REPORT_KEYS
 
-STOP=re.compile(r'rate limit|unauthori[sz]ed|expired token|^error|too many requests|timed out|quota',re.I|re.M)
-EMPTY=re.compile(r'\b0 hits\b|\bno\b.{0,40}\b(found|available|coverage)\b|not (yet )?(available|covered)',re.I)
+STOP=re.compile(r'^\W*(error\b|rate limit|unauthori[sz]ed|expired token|too many requests|quota exceeded|request timed out)',re.I)
+EMPTY=re.compile(r'\b0 hits\b|^\W*no\b.{0,60}\b(found|available|coverage)\b|not (yet )?(available|covered)',re.I)
 TRUNCATED=re.compile(r'^\[Truncated at [^\]]*\]',re.M)
-SECTIONS=re.compile(r'Sections \(pass section=N[^\n]*\n((?:\s*\d+\.[^\n]*\n)+)')
-CALL=re.compile(r'^## Concall Summary\b[^\n]*?(Q[1-4] FY\d{2,4})[^\n]*$',re.M)
-REFERENCE=re.compile(r'^\[\d+\][^\n]*?concall,\s*(Q[1-4] FY\d{2,4})\s*—\s*(\S+)\s*$',re.M)
-NEXT=re.compile(r'offset\D{0,20}(\d+)',re.I)
+SECTIONS=re.compile(r'Sections \(pass section=N[^\n]*\n(?:[ \t]*\n)?((?:[ \t]*\d+\.[^\n]*(?:\n|$))+)')
+SECTION=re.compile(r'^[ \t]*(\d+)\.[ \t]*(?:\d+\.[ \t]*)?(.+?)\s*$')
+QUARTER=r'Q\s*[1-4]\s*FY\s*\d{2,4}'
+CALL=re.compile(r'^## Concall Summary\b[^\n]*?('+QUARTER+r')[^\n]*$',re.M)
+REFERENCE=re.compile(r'^\[\d+\][^\n]*?concall,\s*('+QUARTER+r')\s*[—–-]+\s*(\S+)\s*$',re.M)
+NEXT=re.compile(r'\boffset\D{0,20}(\d+)',re.I)
+
+def quarter(label):
+    n,y=re.fullmatch(r'Q\s*([1-4])\s*FY\s*(\d{2,4})',label.strip(),re.I).groups()
+    return f'Q{n} FY{y[-2:]}'
+
+def tag(args):
+    return hashlib.sha256(json.dumps(args,sort_keys=True).encode()).hexdigest()[:8]
 
 class Stop(Exception):
     """Provider refused or failed. Alert the user before retrying."""
@@ -23,11 +32,14 @@ class Codex:
         self.p=subprocess.Popen([binary,'app-server'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL,text=True,bufsize=1)
         self.lines=queue.Queue()
-        threading.Thread(target=lambda:[self.lines.put(x) for x in self.p.stdout],daemon=True).start()
+        threading.Thread(target=self.pump,daemon=True).start()
         self.request('initialize',{'clientInfo':{'name':'equity-research','title':'equity-research','version':'1'},
                                    'capabilities':{'experimentalApi':True}})
         self.send({'method':'initialized','params':{}})
         self.thread=self.request('thread/start',{'ephemeral':True,'cwd':os.getcwd()})['thread']['id']
+    def pump(self):
+        for x in self.p.stdout: self.lines.put(x)
+        self.lines.put(None)
     def send(self,d):
         print(json.dumps(dict(d,jsonrpc='2.0')),file=self.p.stdin,flush=True)
     def request(self,method,params):
@@ -35,9 +47,14 @@ class Codex:
         self.send({'method':method,'params':params,'id':self.n})
         deadline=time.monotonic()+self.timeout
         while True:
-            try: v=json.loads(self.lines.get(timeout=max(1,deadline-time.monotonic())))
+            left=deadline-time.monotonic()
+            if left<=0: raise Stop(method+' timed out')
+            try: line=self.lines.get(timeout=left)
             except queue.Empty: raise Stop(method+' timed out')
-            if v.get('id')==self.n:
+            if line is None: raise Stop('Codex app-server exited during '+method)
+            try: v=json.loads(line)
+            except ValueError: continue
+            if v.get('id')==self.n and 'method' not in v:
                 if 'error' in v: raise Stop(str(v['error'])[:400])
                 return v['result']
     def tools(self):
@@ -45,7 +62,7 @@ class Codex:
     def call(self,tool,**args):
         v=self.request('mcpServer/tool/call',{'threadId':self.thread,'server':self.server,'tool':tool,'arguments':args})
         text='\n'.join(x.get('text','') for x in v.get('content',[]))
-        if v.get('isError') or STOP.search(text[:400]): raise Stop(f'{tool}: {text[:400]}')
+        if v.get('isError') or refused(text): raise Stop(f'{tool}: {text[:400]}')
         return text
     def close(self):
         self.p.terminate()
@@ -55,8 +72,20 @@ def connect(ns):
     if not binary: raise SystemExit('Set --codex or STOCKSCANS_CODEX to a Codex CLI connected to the StockScans MCP')
     return Codex(binary,ns.server)
 
+def refused(text):
+    return len(text)<400 and bool(STOP.search(text))
+
 def empty(text):
-    return len(text.strip())<80 or (len(text)<600 and bool(EMPTY.search(text)))
+    first=(text.strip().splitlines() or [''])[0]
+    return len(text.strip())<80 or (len(text)<600 and bool(EMPTY.search(first)))
+
+def ident(prefix,args):
+    return safe(prefix)[:70]+'_'+tag(args)
+
+def keep_or_drop(study,rel,created,row):
+    """Identical content already registered under another path keeps the first copy."""
+    if row['path']!=rel and created: (Path(study)/rel).unlink()
+    return row
 
 class Collector:
     def __init__(self,study,codex,pause):
@@ -66,7 +95,10 @@ class Collector:
         self.win=windows(self.spec)
         self.cutoff=date.fromisoformat(self.spec['cutoff'])
         self.calls=self.hits=0
-        self.found,self.partial,self.quarters={},{},{}
+        self.found,self.partial,self.quarters,self.done={},{},{},set()
+        self.last=None
+        ledger=self.base/'requests.json'
+        self.requests=json.loads(ledger.read_text()) if ledger.exists() else {}
     def gap(self,issuer,report,reason,partial=False):
         target=self.partial if partial else self.found
         target.setdefault(issuer,{}).setdefault(report,[]).append(reason if partial else 'gap: '+reason)
@@ -74,37 +106,54 @@ class Collector:
         if self.calls: time.sleep(self.pause)
         self.calls+=1
         return self.codex.call(tool,**args)
-    def save_source(self,rel,text,row):
+    def save_source(self,rel,text,row,key=None,report=None):
+        """Returns the registered ID, or None when identical content belongs to another issuer or report."""
         file=self.study/rel
-        if not file.exists():
+        created=not file.exists()
+        if created:
             file.parent.mkdir(parents=True,exist_ok=True)
             file.write_text(text,encoding='utf-8')
-        return register(self.study,dict(dict(publisher='StockScans',publication_date='unknown',period='NA',basis='NA',audit_status='NA',
-                                             supersession='NA',read_status='retrieved',limitations='NA'),**row,path=rel))
+        got=register(self.study,dict(dict(publisher='StockScans',publication_date='unknown',period='NA',basis='NA',audit_status='NA',
+                                          supersession='NA',read_status='retrieved',limitations='NA'),**row,path=rel))
+        got=keep_or_drop(self.study,rel,created,got)
+        if got['path']!=rel and (got['issuer']!=row['issuer'] or (report and report not in got['title'])): return None
+        if key: self.requests[key]=got['path']
+        return got['id']
+    def cached(self,rel,key):
+        """A request is cached when its file exists or the request ledger maps it to identical registered content."""
+        path=self.study/self.requests.get(key,rel)
+        if not path.exists(): path=self.study/rel
+        if path.exists():
+            self.hits+=1
+            return path.read_text(encoding='utf-8')
     def fetch(self,name,tool,args,issuer,report,title=None,source_type='stockscans_report',limits='NA',track=True):
         sid=safe(name)
         rel=f'raw/stockscans/{sid}.txt'
-        if (self.study/rel).exists():
-            self.hits+=1
-            text=(self.study/rel).read_text(encoding='utf-8')
-        else:
+        key=f'{tool} '+json.dumps(args,sort_keys=True)
+        text=self.cached(rel,key)
+        if text is None:
             text=self.live(tool,args)
+            self.done.add((issuer,report))
             if empty(text):
-                if track: self.gap(issuer,report,(text.strip().splitlines() or ['empty reply'])[0][:200])
+                if track: self.gap(issuer,report,'provider returned: '+(text.strip().splitlines() or ['empty reply'])[0][:200])
                 return None
+        self.done.add((issuer,report))
         if TRUNCATED.search(text):
             limits='Truncated by provider' if limits=='NA' else limits+'; truncated by provider'
             self.gap(issuer,report,f'{sid} truncated by provider',True)
-        self.save_source(rel,text,dict(id=sid,title=title or f'{issuer} {report}',source_type=source_type,issuer=issuer,
-                                       url=f'mcp:stockscans/{tool} '+json.dumps(args,sort_keys=True),limitations=limits))
-        if track: self.found.setdefault(issuer,{}).setdefault(report,[]).append(sid)
+        self.last=self.save_source(rel,text,dict(id=sid,title=title or f'{issuer} {report}',source_type=source_type,issuer=issuer,
+                                       url=f'mcp:stockscans/{tool} '+json.dumps(args,sort_keys=True),limitations=limits),key,report)
+        if self.last is None:
+            if track: self.gap(issuer,report,f'{sid} reply identical to another issuer or report')
+            return None
+        if track: self.found.setdefault(issuer,{}).setdefault(report,[]).append(self.last)
         return text
     def issuer(self,k,only=None):
         want=lambda r:not only or r in only
         w=self.win
         if want('statements'):
             for period,n in (('annual',w['annual_years']),('quarterly',math.ceil((w['quarters']+w['baseline_quarters'])/4))):
-                self.fetch(f'{k}_statements_{period}','getFinancialStatements',dict(companyKey=k,period=period,years=n),k,
+                self.fetch(f'{k}_statements_{period}_{n}y','getFinancialStatements',dict(companyKey=k,period=period,years=n),k,
                            'statements',title=f'{k} financial statements {period}',source_type='structured extract')
         for report in ('businessOverview','growthCatalysts','guidance','forensic'):
             if want(report): self.fetch(f'{k}_{report}','getCompanyReport',dict(companyKeys=[k],reportType=report),k,report)
@@ -117,90 +166,100 @@ class Collector:
     def deep_dive(self,k):
         first=self.fetch(f'{k}_deepDive_01','getCompanyReport',dict(companyKeys=[k],reportType='deepDive'),k,'deepDive',title=f'{k} deepDive 1')
         if first is None: return
+        first_id=self.last
+        if first_id!=safe(f'{k}_deepDive_01'): return
         contents=SECTIONS.search(first)
-        if not contents:
-            self.retitle(f'{k}_deepDive_01',f'{k} deepDive contents','Contents not parsed; later sections not fetched')
+        rows=[m for m in map(SECTION.match,contents[1].splitlines()) if m] if contents else []
+        if not rows:
+            self.retitle(first_id,f'{k} deepDive contents','Contents not parsed; later sections not fetched')
             self.gap(k,'deepDive','contents not parsed; later sections not fetched',True)
             return
-        for line in contents[1].strip().splitlines():
-            n,label=line.strip().split('.',1)
-            label=re.sub(r'^\s*\d+\.\s*','',label).strip()
-            if int(n)==1:
-                self.retitle(f'{k}_deepDive_01',f'{k} deepDive 1 {label}')
-            elif self.fetch(f'{k}_deepDive_{int(n):02d}','getCompanyReport',dict(companyKeys=[k],reportType='deepDive',section=int(n)),
+        for m in rows:
+            n,label=int(m[1]),m[2]
+            if n==1:
+                self.retitle(first_id,f'{k} deepDive 1 {label}')
+            elif self.fetch(f'{k}_deepDive_{n:02d}','getCompanyReport',dict(companyKeys=[k],reportType='deepDive',section=n),
                             k,'deepDive',title=f'{k} deepDive {n} {label}',track=False) is None:
                 self.gap(k,'deepDive',f'section {n} {label} returned no content',True)
             else:
-                self.found[k]['deepDive'].append(safe(f'{k}_deepDive_{int(n):02d}'))
+                self.found[k]['deepDive'].append(self.last)
     def concalls(self,k):
         """Verify every expected quarter. Split complete summaries; recover truncated quarters from transcript pages."""
         q,pages=self.win['quarters'],self.win['transcript_pages']
-        name=f'{k}_concall_response'
-        rel=f'raw/stockscans/{name}.txt'
         args=dict(companyKeys=[k],numQuarters=q)
-        if (self.study/rel).exists():
-            self.hits+=1;text=(self.study/rel).read_text(encoding='utf-8')
-        else:
+        name=safe(f'{k}_concall_response_{q}q')
+        rel=f'raw/stockscans/{name}.txt'
+        text=self.cached(rel,'getConcallSummary '+json.dumps(args,sort_keys=True))
+        if text is None:
             text=self.live('getConcallSummary',args)
-        quarters={}
+        self.done.add((k,'concallSummary'))
         if empty(text):
             self.gap(k,'concallSummary','provider returned no concall summaries')
             self.quarters[k]={f'quarter {i+1}':'gap: provider returned no concall summaries' for i in range(q)}
             return
         cut=TRUNCATED.search(text)
-        self.save_source(rel,text,dict(id=safe(name),title=f'{k} concall summaries full response',source_type='structured extract',
-                                       issuer=k,url='mcp:stockscans/getConcallSummary '+json.dumps(args,sort_keys=True),
-                                       limitations='Truncated by provider' if cut else 'NA'))
-        refs=REFERENCE.findall(text)
-        heads=list(CALL.finditer(text))
+        if cut: self.gap(k,'concallSummary','response truncated by provider',True)
+        url='mcp:stockscans/getConcallSummary '+json.dumps(args,sort_keys=True)
+        self.save_source(rel,text,dict(id=name,title=f'{k} concall summaries full response',
+                                       source_type='structured extract',issuer=k,url=url,limitations='Truncated by provider' if cut else 'NA'),
+                         'getConcallSummary '+json.dumps(args,sort_keys=True))
+        refs=[(quarter(a),b) for a,b in REFERENCE.findall(text)]
         first_ref=re.search(r'^\[\d+\]',text,re.M)
         body_end=min(x.start() for x in (cut,first_ref) if x) if (cut or first_ref) else len(text)
-        complete={}
+        heads=[h for h in CALL.finditer(text) if h.start()<body_end]
+        complete,seen={},[]
         for i,h in enumerate(heads):
+            label=quarter(h[1])
+            seen.append(label)
+            if cut and i+1==len(heads): continue
             end=heads[i+1].start() if i+1<len(heads) else body_end
-            if h.start()>=body_end or (cut and i+1==len([x for x in heads if x.start()<body_end])): continue
-            complete[h[1]]=text[h.start():end].rstrip()+'\n'
-        listed=refs or [(label,'NA') for label in complete]
-        for label,url in listed[:q]:
-            tag=label.replace(' ','_')
+            complete[label]=text[h.start():end].rstrip()+'\n'
+        listed=refs or [(label,'NA') for label in seen]
+        quarters={}
+        for label,link in listed[:q]:
             if label in complete:
-                sid=safe(f'{k}_concallSummary_{tag}')
-                self.save_source(f'raw/stockscans/{sid}.txt',complete[label],dict(id=sid,title=f'{k} concallSummary {label}',
-                    source_type='stockscans_report',issuer=k,url='mcp:stockscans/getConcallSummary '+json.dumps(args,sort_keys=True),
-                    limitations='Verbatim quarter section of the full response'))
+                sid=safe(f'{k}_concallSummary_{label.replace(" ","_")}')
+                sid=self.save_source(f'raw/stockscans/{sid}.txt',complete[label],dict(id=sid,title=f'{k} concallSummary {label}',
+                         source_type='stockscans_report',issuer=k,url=url,limitations='Verbatim quarter section of the full response'),
+                    report='concallSummary')
+                if sid is None:
+                    quarters[label]=f'gap: {label} summary identical to another source'
+                    continue
                 self.found.setdefault(k,{}).setdefault('concallSummary',[]).append(sid)
                 quarters[label]=sid
-            elif pages and url!='NA':
-                quarters[label]=self.recover(k,label,url,pages)
-            else:
-                quarters[label]=f'gap: summary missing or truncated by provider; transcript {url}'
-            if label not in complete:
-                self.gap(k,'concallSummary',f'{label} summary missing or truncated',True)
+                continue
+            self.gap(k,'concallSummary',f'{label} summary missing or truncated',True)
+            if pages and link!='NA': quarters[label]=self.recover(k,label,link,pages)
+            else: quarters[label]=f'gap: {label} summary missing or truncated by provider; '+('no transcript URL listed' if link=='NA' else 'transcript '+link)
+        why='reference list truncated by provider' if cut and not refs else f'provider listed only {len(listed)} of {q} calls'
         for i in range(len(listed),q):
-            quarters[f'unlisted {i+1}']=f'gap: provider listed only {len(listed)} of {q} calls'
+            quarters[f'unlisted {i+1}']='gap: '+why
         if not complete: self.gap(k,'concallSummary','no complete quarter summary returned')
         self.quarters[k]=quarters
-    def recover(self,k,label,url,pages):
+    def recover(self,k,label,link,pages):
         sid=safe(f'{k}_concall_transcript_{label.replace(" ","_")}_p1-{pages}')
         rel=f'raw/originals/{sid}.txt'
-        if (self.study/rel).exists(): self.hits+=1;text=None
-        else:
-            text=self.live('readDocument',dict(ssUrls=[url],fromPage=1,maxPages=pages))
-            if empty(text): return f'gap: transcript unreadable; {url}'
-        self.save_source(rel,text,dict(id=sid,title=f'{k} concall transcript {label}',publisher=k,source_type='transcript',issuer=k,
-                                       period=label,url=url,limitations=f'Pages 1-{pages} only; recovers a truncated concall summary'))
-        return sid
+        args=dict(ssUrls=[link],fromPage=1,maxPages=pages)
+        key='readDocument '+json.dumps(args,sort_keys=True)
+        text=self.cached(rel,key)
+        if text is None:
+            text=self.live('readDocument',args)
+            if empty(text): return f'gap: {label} transcript unreadable; {link}'
+        got=self.save_source(rel,text,dict(id=sid,title=f'{k} concall transcript {label}',publisher=k,source_type='transcript',
+                             issuer=k,period=label,url=link,limitations=f'Pages 1-{pages} only; recovers a truncated concall summary'),key)
+        return got if got==sid else f'gap: {label} transcript identical to another source; not recovered'
     def interviews(self,k,max_pages=10):
         offset,page=0,1
         while True:
             args=dict(companyKeys=[k],dateFrom=self.win['from'],dateTo=str(self.cutoff))
             if offset: args['offset']=offset
-            text=self.fetch(f'{k}_managementInterviews_p{page}','getManagementInterviews',args,k,'managementInterviews',
-                            title=f'{k} managementInterviews page {page}',track=page==1)
+            text=self.fetch(f'{k}_managementInterviews_{self.win["from"]}_{self.cutoff}_p{page}','getManagementInterviews',args,k,
+                            'managementInterviews',title=f'{k} managementInterviews page {page}',track=page==1)
             if text is None: break
-            if page>1: self.found[k]['managementInterviews'].append(safe(f'{k}_managementInterviews_p{page}'))
-            more=[int(x) for x in NEXT.findall(text[-600:])]
-            if not more or max(more)<=offset: break
+            if page>1: self.found[k]['managementInterviews'].append(self.last)
+            footer='\n'.join(text.strip().splitlines()[-2:])
+            more=[int(x) for x in NEXT.findall(footer) if offset<int(x)<=offset+50]
+            if not more: break
             if page==max_pages:
                 self.gap(k,'managementInterviews',f'more interviews beyond {max_pages} pages',True);break
             offset,page=max(more),page+1
@@ -221,14 +280,19 @@ class Collector:
             for k,found in self.found.items():
                 for report,ids in found.items():
                     if report not in REPORT_KEYS: continue
-                    keep=[x for x in ids if not x.startswith('gap:')]
-                    reports.setdefault(k,{})[report]=keep[0] if len(keep)==1 else keep or ids[0]
+                    keep=list(dict.fromkeys(x for x in ids if not x.startswith('gap:')))
+                    gaps=[x for x in ids if x.startswith('gap:')]
+                    reports.setdefault(k,{})[report]=keep[0] if len(keep)==1 else keep or gaps[0]
+                    if keep and gaps: self.partial.setdefault(k,{}).setdefault(report,[]).extend(x[4:].strip() for x in gaps)
             for k,v in self.quarters.items(): m.setdefault('concalls',{})[k]=v
-            for k,v in self.partial.items():
-                for report,reasons in v.items():
-                    old=m.setdefault('partial',{}).setdefault(k,{}).get(report,[])
-                    m['partial'][k][report]=old+[x for x in reasons if x not in old]
+            part=m.setdefault('partial',{})
+            for k,report in self.done:
+                reasons=self.partial.get(k,{}).get(report)
+                if reasons: part.setdefault(k,{})[report]=list(dict.fromkeys(reasons))
+                elif report in part.get(k,{}): del part[k][report]
+            m['partial']={k:v for k,v in part.items() if v}
             path.write_text(json.dumps(spec,indent=1,ensure_ascii=False)+'\n')
+            (self.base/'requests.json').write_text(json.dumps(self.requests,indent=1,sort_keys=True)+'\n')
             bump(self.base,self.calls,self.hits)
 
 def bump(base,calls,hits,check=None):
@@ -240,31 +304,25 @@ def bump(base,calls,hits,check=None):
     c.write_text(json.dumps(cycle,indent=1,ensure_ascii=False)+'\n')
 
 def preflight(study,codex,issuer=None):
-    """Always a live statement request. Records provider_check; never satisfied from cache."""
-    study=Path(study);base=study/'processed'
+    """Always a live statement request, never satisfied from cache. Records provider_check in cycle.json only:
+    a health check is not research evidence, so it never changes the source register or the inputs hash."""
+    base=Path(study)/'processed'
     spec=json.loads((base/'research_spec.json').read_text())
     k=issuer or spec['soic_material']['issuers'][0]
-    now=datetime.now(IST)
+    now=datetime.now(IST).isoformat(timespec='seconds')
+    check=dict(provider='StockScans MCP',timestamp=now,issuer=k)
     try: text=codex.call('getFinancialStatements',companyKey=k,period='annual',years=1)
     except Stop as e:
-        with locked(base): bump(base,1,0,dict(status='failed',provider='StockScans MCP',timestamp=now.isoformat(timespec='seconds'),issuer=k,error=str(e)))
+        with locked(base): bump(base,1,0,dict(check,status='failed',error=str(e)))
         raise
     if empty(text):
-        with locked(base): bump(base,1,0,dict(status='unverified',provider='StockScans MCP',timestamp=now.isoformat(timespec='seconds'),issuer=k,
-                                              error='No statement returned; check another confirmed peer'))
+        with locked(base): bump(base,1,0,dict(check,status='unverified',error='No statement returned; check another confirmed peer'))
         raise Stop(f'No statement returned for {k}; try another confirmed peer')
-    sid=safe(f'preflight_{k}_{now:%Y%m%d_%H%M%S_%f}')
-    rel=f'raw/stockscans/preflight/{sid}.txt'
-    (study/rel).parent.mkdir(parents=True,exist_ok=True)
-    (study/rel).write_text(text,encoding='utf-8')
-    register(study,dict(id=sid,title=f'{k} live preflight statement',publisher='StockScans',source_type='structured extract',publication_date='unknown',
-        period='annual',url='mcp:stockscans/getFinancialStatements '+json.dumps(dict(companyKey=k,period='annual',years=1)),path=rel,issuer=k,
-        basis='NA',audit_status='NA',supersession='NA',read_status='retrieved',limitations='Preflight only'))
     basis=next((b for b in ('consolidated','standalone') if b in text.lower()),'unknown')
     with locked(base):
-        bump(base,1,0,dict(status='live',provider='StockScans MCP',timestamp=now.isoformat(timespec='seconds'),issuer=k,period='annual',
-                           basis=basis,source_id=sid,live_call=True))
-    return sid,text
+        bump(base,1,0,dict(check,status='live',period='annual',basis=basis,live_call=True,bytes=len(text.encode()),
+                           response_sha256=hashlib.sha256(text.encode()).hexdigest()))
+    return text
 
 def fresh(base,hours):
     c=json.loads((base/'cycle.json').read_text()) if (base/'cycle.json').exists() else {}
@@ -275,52 +333,59 @@ def fresh(base,hours):
 def collect(ns):
     base=Path(ns.study)/'processed'
     if not fresh(base,ns.max_age_hours):
-        raise SystemExit('Run stockscans_fetch.py preflight first: collection needs a live statement check from this run')
-    codex=connect(ns)
-    run=Collector(ns.study,codex,ns.sleep)
-    issuers=ns.issuers.split(',') if ns.issuers else run.spec['soic_material']['issuers']
+        raise SystemExit(f'Run stockscans_fetch.py preflight first: collection needs a live statement check from the last {ns.max_age_hours:g} hours')
+    run=Collector(ns.study,None,ns.sleep)
+    approved=run.spec['soic_material']['issuers']
+    issuers=ns.issuers.split(',') if ns.issuers else approved
+    if not set(issuers)<=set(approved): raise SystemExit('Not in soic_material.issuers: '+', '.join(sorted(set(issuers)-set(approved))))
     only=set(ns.only.split(',')) if ns.only else None
+    run.codex=connect(ns)
     try:
         for k in issuers: run.issuer(k,only)
         if not only or 'valuation' in only:
-            run.fetch('valuation','getValuation',dict(companyKeys=issuers),'peer set','valuation',
+            run.fetch('valuation_'+tag(sorted(approved)),'getValuation',dict(companyKeys=sorted(approved)),'peer set','valuation',
                       title='Peer valuation snapshot',source_type='structured extract',track=False)
     except Stop as e:
         print(json.dumps(dict(stopped=str(e),calls=run.calls,cache_hits=run.hits)))
         raise SystemExit(2)
     finally:
-        run.save();codex.close()
+        run.save();run.codex.close()
     gaps={k:[r for r,ids in v.items() if all(x.startswith('gap:') for x in ids)] for k,v in run.found.items()}
     print(json.dumps(dict(calls=run.calls,cache_hits=run.hits,gaps={k:v for k,v in gaps.items() if v},partial=run.partial,
                           quarter_gaps={k:[q for q,v in m.items() if v.startswith('gap:')] for k,m in run.quarters.items()},
                           routing=route(ns.study,budget=ns.budget)),ensure_ascii=False))
 
 def educate(ns):
-    """Optional: one targeted SOIC lesson search when the written reports leave an industry mechanism unexplained."""
+    """Optional: one targeted SOIC lesson search per confirmed question the written reports leave unexplained."""
     study=Path(ns.study);base=study/'processed'
     spec=json.loads((base/'research_spec.json').read_text())
     if ns.question not in spec['questions'] or len(ns.reason.split())<6:
-        raise SystemExit('Name a confirmed question and explain which reports were checked and what they leave unexplained')
+        raise SystemExit('Use the exact confirmed question text and explain which reports were checked and what they leave unexplained')
+    prior=[e for e in spec['soic_material'].get('education',[]) if e['question']==ns.question]
+    if prior and ns.query!=prior[0]['query']:
+        raise SystemExit(f'One lesson search per question; {prior[0]["source"]} already covers it')
     args={k:v for k,v in dict(query=ns.query,sessionId=ns.session,limit=ns.limit).items() if v}
-    sid=safe('education_'+(ns.session or '')+'_'+ns.query)
+    sid=ident('education_'+ns.query,args)
     rel=f'raw/stockscans/education/{sid}.txt'
-    if not (study/rel).exists():
+    created=not (study/rel).exists()
+    if created:
         codex=connect(ns)
         try: text=codex.call('searchSoic',**args)
         finally: codex.close()
+        with locked(base): bump(base,1,0)
+        if empty(text): raise SystemExit('No lesson found; record the gap instead')
         (study/rel).parent.mkdir(parents=True,exist_ok=True)
         (study/rel).write_text(text,encoding='utf-8')
-        with locked(base): bump(base,1,0)
-    register(study,dict(id=sid,title=f'SOIC education: {ns.query}',publisher='SOIC',source_type='soic_session',publication_date='unknown',
-        period='NA',url='mcp:stockscans/searchSoic '+json.dumps(args,sort_keys=True),path=rel,issuer='NA',basis='NA',audit_status='NA',
-        supersession='NA',read_status='retrieved',limitations='Analyst teaching view, not company evidence'))
+    row=keep_or_drop(study,rel,created,register(study,dict(id=sid,title=f'SOIC education: {ns.query}',publisher='SOIC',source_type='soic_session',
+        publication_date='unknown',period='NA',url='mcp:stockscans/searchSoic '+json.dumps(args,sort_keys=True),path=rel,issuer='NA',
+        basis='NA',audit_status='NA',supersession='NA',read_status='retrieved',limitations='Analyst teaching view, not company evidence')))
     with locked(base):
         spec=json.loads((base/'research_spec.json').read_text())
         entries=spec['soic_material'].setdefault('education',[])
-        if not any(e['source']==sid for e in entries):
-            entries.append(dict(question=ns.question,reason=ns.reason,query=ns.query,source=sid))
+        if not any(e['source']==row['id'] and e['question']==ns.question for e in entries):
+            entries.append(dict(question=ns.question,reason=ns.reason,query=ns.query,source=row['id']))
         (base/'research_spec.json').write_text(json.dumps(spec,indent=1,ensure_ascii=False)+'\n')
-    print(json.dumps(dict(source=sid,path=rel,bytes=(study/rel).stat().st_size,routing=route(study))))
+    print(json.dumps(dict(source=row['id'],path=row['path'],bytes=(study/row['path']).stat().st_size,routing=route(study))))
 
 def search(ns):
     codex=connect(ns)
@@ -329,22 +394,27 @@ def search(ns):
         if v: args[key]=v
     try: print(codex.call('searchDocuments',**args))
     finally: codex.close()
+    base=Path(ns.study)/'processed'
+    with locked(base): bump(base,1,0)
 
 def read(ns):
     """Page-level reads of original filings. Register what was read, never the whole document."""
-    sid=safe(ns.id or f'{ns.issuer}_{ns.source_type}_{ns.date}_p{ns.from_page}')
+    last=ns.from_page+ns.pages-1
+    sid=safe(ns.id) if ns.id else ident(f'{ns.issuer}_{ns.source_type}_{ns.date}_p{ns.from_page}-{last}',[ns.url,ns.from_page,ns.pages])
     rel=f'raw/originals/{sid}.txt'
-    file=Path(ns.study)/rel
-    if not file.exists():
+    study=Path(ns.study);file=study/rel
+    created=not file.exists()
+    if created:
         codex=connect(ns)
         try: text=codex.call('readDocument',ssUrls=[ns.url],fromPage=ns.from_page,maxPages=ns.pages)
         finally: codex.close()
+        with locked(study/'processed'): bump(study/'processed',1,0)
         file.parent.mkdir(parents=True,exist_ok=True)
         file.write_text(text,encoding='utf-8')
-    row=register(ns.study,dict(id=sid,title=ns.title,publisher=ns.issuer,source_type=ns.source_type,publication_date=ns.date,
-        period=ns.period,url=ns.url,path=rel,issuer=ns.issuer,basis='NA',audit_status='NA',supersession='NA',read_status='reviewed',
-        limitations=f'Pages {ns.from_page}-{ns.from_page+ns.pages-1} only'))
-    print(json.dumps(dict(id=row['id'],path=rel,bytes=file.stat().st_size)))
+    row=keep_or_drop(study,rel,created,register(study,dict(id=sid,title=ns.title,publisher=ns.issuer,source_type=ns.source_type,
+        publication_date=ns.date,period=ns.period,url=ns.url,path=rel,issuer=ns.issuer,basis='NA',audit_status='NA',supersession='NA',
+        read_status='reviewed',limitations=f'Pages {ns.from_page}-{last} only')))
+    print(json.dumps(dict(id=row['id'],path=row['path'],bytes=(study/row['path']).stat().st_size)))
 
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
@@ -375,11 +445,11 @@ def main():
         finally: codex.close()
     elif ns.command=='preflight':
         codex=connect(ns)
-        try: sid,text=preflight(ns.study,codex,ns.issuer)
+        try: text=preflight(ns.study,codex,ns.issuer)
         except Stop as e: raise SystemExit(f'Provider check failed, stop and alert the user: {e}')
         finally: codex.close()
         print('\n'.join(text.splitlines()[:25]))
-        print(json.dumps(dict(provider_check='live',source_id=sid)))
+        print(json.dumps(dict(provider_check='live')))
     else: {'collect':collect,'educate':educate,'search':search,'read':read}[ns.command](ns)
 
 if __name__=='__main__':

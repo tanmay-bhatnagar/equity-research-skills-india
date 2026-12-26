@@ -60,6 +60,8 @@ def report(cycle, sources, slides, logs, through):
     agents=[]
     ranges={}
     for w in cycle['workers']:
+        if not isinstance(w,dict) or 'role' not in w:
+            raise ValueError('cycle.json workers need objects with role, start, end and optional usage')
         role=w['role']
         a=instant(w['start']) if w.get('start') else (start if role=='lead' else None)
         b=instant(w['end']) if w.get('end') else (end if role=='lead' else None)
@@ -154,8 +156,11 @@ def main(argv=None):
         loaded=json.loads(spec.read_text())
         discovery=loaded.get('soic_discovery',{})
         if 'soic_material' in loaded:
+            m=loaded['soic_material']
             out['report_gaps']={k:[t for t,v in types.items() if isinstance(v,str) and v.startswith('gap:')]
-                                for k,types in loaded['soic_material'].get('reports',{}).items()}
+                                for k,types in m.get('reports',{}).items()}
+            out['partial_gaps']=m.get('partial',{})
+            out['quarter_gaps']={k:[q for q,v in calls.items() if str(v).startswith('gap:')] for k,calls in m.get('concalls',{}).items()}
         elif isinstance(discovery,dict):
             sessions=discovery.get('sessions',[])
             out['soic_sessions_retained']=len({x['session'] for x in sessions if isinstance(x,dict) and 'session' in x})
