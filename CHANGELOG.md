@@ -2,6 +2,8 @@
 
 ## 5.5.0 · 27 December 2026
 
+Industry scoping now stops for boundary confirmation before proposing peers. Research design and workbook approval remain separate decisions. Added [message templates and a fresh-chat acceptance check](industry_message_templates.md).
+
 Industry 5.5 adds original-document coverage independent of provider success, protects owner merges, requires comparative industry and capacity visuals, insight and metric continuity, materiality and causal review, distinct document and insight accounting and stage-level token reporting when host counters exist. Includes 5.4 collection improvements below. Company workflow remains 5.3.0.
 
 New industry collections require a lead-led NSE/BSE gap check, versioned Excel coverage workbook and explicit user approval before routing. Changing the peer set requires renewed review. Detect prefixed zero-hit replies, stale segment series, out-of-window calls and skipped transcript pages. Advance by the returned page range, not the requested count. Existing reviewed packs and company studies retain their prior gates.

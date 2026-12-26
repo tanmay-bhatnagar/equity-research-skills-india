@@ -9,6 +9,8 @@ Follow the [v5.5.0 industry workflow](../../shared/quality.md#v550-industry-work
 
 Deliver an explanatory PowerPoint and, once discussion starts, one living summary. No further report stage. Identify the user's current intent first. For follow-ups, approved deck cleanup or discussion, resume directly at that action. A request to talk or edit this skill never triggers research.
 
+**Mandatory first-turn stop for new studies and refreshes.** After lightweight read-only discovery, complete only step 1. Explain sector → industry → sub-industries, locate any named company, recommend a boundary and ask the user to confirm or change it. End the reply there. Keep discovery leads internal. Do not name or shortlist peers, propose metrics, periods or a research design, or begin collection. Naming a company or asking for a full study is not boundary approval.
+
 ## Storytelling using numbers
 
 Use two historical years and a three-year outlook by default. Explain what changed, how large it was, why it matters, who is exposed and what evidence to watch next. Use plain language for a reader new to the industry. Let the evidence determine the storyline.
@@ -112,7 +114,11 @@ Propose a reasoned boundary. Distinguish the primary subject, areas for deeper t
 
 Separately diagnose how firms earn returns. Identify the likely drivers of demand, pricing, cost, capital needs and risk and how they differ by segment. Multiple characteristics can coexist or change over time. Explain which comparisons, histories and tests they suggest. Treat this diagnosis as provisional and seek evidence that could overturn it.
 
+**STOP — wait for a separate user reply confirming the boundary.** If the user changes it, restate the revised boundary and stop again for confirmation. Skip already answered questions, never the stop. Boundary approval unlocks step 2 only.
+
 ### 2. Agree the research design
+
+Propose peers and design now. Stop for explicit design approval before creating files or starting collection. This approval does not replace the later Excel workbook decision.
 
 Start with what the user wants to be able to explain. Propose a concise design using the [research specification](presentation-guide.md). Connect each learning question to an economic mechanism, competing explanation, required observations and intended comparison or analysis. Recommend and justify representative firms, comparable subgroups, metrics and exceptions, distinct observation windows, outlook, reading time and depth. Discuss unresolved choices together. Do not ask the user to design the study or repeat decisions already supplied.
 

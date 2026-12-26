@@ -56,11 +56,12 @@ The industry workflow fetches through that connection from the shell with `share
 
 ```mermaid
 flowchart LR
-  A[Confirm scope] --> I[Industry: collect and inventory originals]
+  H[Industry: confirm boundary] --> A[Agree peers and design]
+  A --> I[Collect and inventory originals]
   I --> J{Approve coverage and peers?}
   J -->|Change scope| I
   J -->|Approve| B[Extract evidence]
-  A -->|Company| B
+  K[Company: confirm scope] --> B
   B --> C[Check original disclosures]
   C --> D[Synthesise and verify]
   D --> E[Challenge the storyboard]
@@ -87,11 +88,13 @@ Company slides use the supplied pack and shared helpers offline. Run python3 sha
 
 ### Start an industry review
 
+Use the [opening and follow-up messages](industry_message_templates.md) one at a time. After lightweight read-only discovery, the first reply stops at the industry and sub-industry boundary. Confirm it before the agent proposes peers and metrics.
+
 Confirm two years of history and three forward years by default. The industry workflow teaches through numbers without financial modelling. Use published forecasts, announced plans and qualitative alternatives. Do not generate independent projections or target prices. Keep hypothetical teaching examples separate from the outlook. Choose financial peers separately from the wider supply universe. The team maps investment timelines, capacity and demand, profit pools and shifts in earnings potential. Every forward input and output carries a label in the data and slides. The new record format applies to new industry work, leaving prior packs intact.
 
 > Read equity-research-skills-india/industry/india-industry-review/SKILL.md and run it from the beginning. I want to understand Indian hospitals as a first-time investor. Discuss the industry boundary and economics with me before proposing peers, periods and metrics. Use ./my-research as the research root.
 
-**Confirm scope first.** This authorises collection only. The lead collects each peer’s five SOIC written reports, concall summaries, management interviews and segment data once. It checks issuer and exchange archives (NSE/BSE) for original disclosures independently of provider results. A link is not a reviewed document, and several pages of one filing are not several filings. Incomplete call summaries require full transcript recovery for affected quarters or an explicit gap.
+**Approve the peer set and research design separately.** This authorises collection only. The lead collects each peer’s five SOIC written reports, concall summaries, management interviews and segment data once. It checks issuer and exchange archives (NSE/BSE) for original disclosures independently of provider results. A link is not a reviewed document, and several pages of one filing are not several filings. Incomplete call summaries require full transcript recovery for affected quarters or an explicit gap.
 
 **Review the Excel workbook before analysis.** Check Coverage, Evidence and Originals for missing companies, periods, substitutions and access failures. Explicitly approve the workbook and peer set, or ask for changes. Changes trigger a revised workbook and another pause. Even complete coverage requires approval. The company workflow does not add this checkpoint.
 
