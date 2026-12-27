@@ -6,7 +6,11 @@ Two workflows for AI agents that research Indian listed companies and industries
 
 **What you get** is a set of instructions and Python helpers. Bring your own AI host and authorised data access. You can try the presentation workflows with your own evidence offline. No datasets, subscriptions, research reports or credentials are included.
 
-New industry studies use [5.5.0](shared/quality.md#v550-industry-workflow). Review the Excel coverage and original-document inventory before research starts. Peer changes require renewed approval. Company studies retain 5.3.0.
+New industry studies use [5.6.0](shared/quality.md#v560-industry-workflow). Review the Excel coverage and original-document inventory before analysis. Peer changes require renewed approval. Company studies retain 5.3.0.
+
+5.6 removes brokerage sampling targets. Review every distinct relevant accessible report, reconcile gaps against collected exhibits and connect findings in the presentation. Reviewers check both the evidence and whether a reader can see the conclusion in the chart.
+
+Already staged an approved evidence pack? Use the [blind offline rebuild prompt](industry_message_templates.md#rebuild-from-frozen-evidence-in-a-fresh-chat). The [frozen evidence exception](shared/quality.md#frozen-evidence-exception) overrides live provider instructions throughout this guide. It does not test discovery or retrieval.
 
 ## Start with one of two workflows
 

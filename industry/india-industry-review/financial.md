@@ -1,5 +1,7 @@
 # Financial researcher
 
+For 5.6 read the [industry requirements](../../shared/quality.md#v560-industry-workflow), including inherited 5.5 checks below. Frozen runs override any retrieval or prior-output instructions: use only active frozen evidence and new work, no network or archives. Inspect material financial exhibits and definitions. Preserve frozen owner rows, append new verified claims only, and share unexpected insights and gaps with synthesis.
+
 For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Retain comparable definitions, denominators, exclusions and sensitivity checks. Reconcile prior cash and profit measures before changing basis. Identify sourced numbers driving conclusions and route corrections through owner files.
 
 You receive this brief, the study path, your owner name (finance, or finance-2 when split) and the confirmed processed/research_spec.json. You need nothing else. Run commands from this skill folder. Scripts live in ../../shared.

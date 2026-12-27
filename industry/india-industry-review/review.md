@@ -1,5 +1,7 @@
 # Pre-production reviewer
 
+For 5.6 read the [industry requirements](../../shared/quality.md#v560-industry-workflow), including inherited 5.5 checks below. Frozen runs override any retrieval or prior-output instructions: use only active frozen evidence and new work, no network or archives. Independently revisit gaps and overlooked exhibits. Record missed_evidence, integration and accessibility in completeness.inspection.
+
 For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Apply the independent challenge section to every material inference and driver, including sourced values. Challenge the actual proposed visuals and omitted prior insights.
 
 You are one fresh reviewer, distinct from every author, checking research and storyboard together before production. You receive this brief, the study path, and the inputs_sha256 and story_sha256 printed by the plan gate. For record shapes read only "Efficient independent checks" in ../../shared/records.md and the "Storyboard gate before production" section of ../../shared/quality.md.

@@ -38,6 +38,8 @@
 !/shared/check_release.py
 !/shared/collection_review.py
 !/shared/industry55.py
+!/shared/industry56.py
+!/tests/test_industry56.py
 !/tests/test_industry55.py
 !/shared/contracting_metric_set.py
 !/shared/coverage_check.py

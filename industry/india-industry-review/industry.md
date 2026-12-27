@@ -1,5 +1,7 @@
 # Industry and outlook researcher
 
+For 5.6 read the [industry requirements](../../shared/quality.md#v560-industry-workflow), including inherited 5.5 checks below. Frozen runs override any retrieval or prior-output instructions: use only active frozen evidence and new work, no network or archives. Own broad brokerage discovery on live runs; read entire available reports and inspect graphical exhibits. Return broker discovery, reviews and cross-topic leads with locators to synthesis.
+
 For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Compare category demand, value-chain economics, private entry, imports and ownership of technology. Reconcile projects and bottlenecks across the supply universe, including omitted or uncertain projects. Test dated targets against later disclosures.
 
 You receive this brief, the study path, your owner name (industry, or industry-2 when the lead split the material) and the confirmed processed/research_spec.json. You need nothing else. Run commands from this skill folder. Scripts live in ../../shared.
@@ -26,7 +28,7 @@ Recovered transcripts stand in for the summaries StockScans could not return, so
 - Official statistics, regulators and industry bodies. Reconcile market definitions, fiscal calendars, stocks versus flows and forecast vintages. Choose drivers from the economics, for example capacity × utilisation × yield for a producer. Test cyclical against structural explanations.
 - Outlook and competition. Compare peers on mix, customers, position, real advantages and dependencies. Compare management commentary on the same topics and periods. Separate signed work from aspiration, price from volume and one-offs from repeat demand.
 - Supply and projects. Write processed/projects_OWNER.csv with the projects.csv columns in ../../shared/records.md; merge builds the shared projects.csv. Track original and revised schedules, funding and ramp evidence, including private entrants and material foreign competition. Reconcile projects against independent supply totals and published demand over the three forward years without forecasting output.
-- Broker research. Find 3 to 5 openly accessible reports from different firms, including contrary views. Save each one under raw/ and register it with `python3 -B ../../shared/route_material.py add STUDY raw/FILE --id ID --title "..." --publisher "..." --source-type broker --issuer NA --url URL --publication-date YYYY-MM-DD`. Then run `python3 -B ../../shared/route_material.py route STUDY` and extract the note like any other routed source. Count syndicated notes once.
+- Broker research. Find and retrieve every distinct relevant accessible report across firms and viewpoints, with no sampling or quota. Save each one under raw/ and register it with `python3 -B ../../shared/route_material.py add STUDY raw/FILE --id ID --title "..." --publisher "..." --source-type broker --issuer NA --url URL --publication-date YYYY-MM-DD`. Then run `python3 -B ../../shared/route_material.py route STUDY` and extract the note like any other routed source. Count syndicated notes once.
 
 Register official data the same way with its own source type and `--reviewed`.
 

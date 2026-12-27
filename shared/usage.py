@@ -167,7 +167,7 @@ def main(argv=None):
             soic={s['id'] for s in sources if s['source_type']=='soic_session'}
             out['slides_citing_soic']=[n for n,s in enumerate(slides,1) if soic.intersection(s.get('sources',[]))]
             out['report_gaps']={k:[t for t,v in types.items() if v.startswith('gap:')] for k,types in discovery.get('reports',{}).items()}
-    if cycle.get('workflow_version') in ('5.3.0','5.4.0','5.5.0'):
+    if cycle.get('workflow_version') in ('5.3.0','5.4.0','5.5.0','5.6.0'):
         from quality import benchmark
         out['stages']=cycle.get('stages',{})
         out['coverage_comparison']=benchmark(cycle.get('prior_coverage'),cycle.get('current_coverage'))
@@ -189,7 +189,7 @@ def main(argv=None):
             if (base/'routing.csv').is_file():
                 out['material_funnel']=funnel(base,data,synth,slides,stops,out)
                 out['routing_calibration']=calibration(base,out['roles'])
-            if cycle.get('workflow_version')=='5.5.0':
+            if cycle.get('workflow_version') in ('5.5.0','5.6.0'):
                 from industry55 import utilisation
                 docs=base/'documents.json'
                 out.update(utilisation(sources,slides,data,synth,json.loads(docs.read_text()) if docs.exists() else {}))

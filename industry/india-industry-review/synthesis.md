@@ -1,5 +1,7 @@
 # Synthesis and storyboard author
 
+For 5.6 read the [industry requirements](../../shared/quality.md#v560-industry-workflow), including inherited 5.5 checks below. Frozen runs override any retrieval or prior-output instructions: use only active frozen evidence and new work, no network or archives. Consolidate broker_discovery (live), broker_reviews and question_checks in analysis.json before the research gate. Build teaching, integrated exhibits and per-page visual_test records in storyboard.json.
+
 For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Complete all storyboard fields in the synthesis and visual design section. Preserve prior insights as well as exhibits and test alternative visual treatments.
 
 You receive this brief, the study path and the confirmed processed/research_spec.json. You start after the lead has merged the researchers' work. Run commands from this skill folder. For field shapes read only the "Research gate" and "Storyboard gate before production" sections of ../../shared/quality.md.

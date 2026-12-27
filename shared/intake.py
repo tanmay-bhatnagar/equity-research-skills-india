@@ -15,7 +15,7 @@ def material(spec, cycle, sources, matrix, base, final=False):
     import quality
     from route_material import load_routes, routable, windows
     m = spec['soic_material']
-    if cycle.get('workflow_version')=='5.5.0' or 'collection_review' in cycle or cycle.get('status') in ('collecting','awaiting-coverage-review') or 'quarter_labels' in windows(spec):
+    if cycle.get('workflow_version') in ('5.5.0','5.6.0') or 'collection_review' in cycle or cycle.get('status') in ('collecting','awaiting-coverage-review') or 'quarter_labels' in windows(spec):
         from collection_review import check
         check(base,spec,cycle)
     require(cycle['provider_check']['status']=='live' and spec.get('confirmation'), 'Confirm scope and live provider first')

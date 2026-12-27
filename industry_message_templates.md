@@ -40,6 +40,16 @@ Or:
 
 > Walk me through [slide or finding]. What is directly supported by the evidence, what is interpretation, and what could overturn the conclusion?
 
+## Rebuild from frozen evidence in a fresh chat
+
+Use this **instead of the opening message** when the original study is archived and its approved inputs are already staged with `processed/frozen.json`. It tests evidence use, reasoning, presentation and review without testing live collection. Replace `[study path]` with the active industry directory, not the archive. Keep feedback and comparison for a different chat.
+
+> Rebuild the industry presentation in `[study path]` using the v5.6 industry research and presentation skills. This is a blind, offline rebuild from frozen evidence, not a fresh study or refresh.
+>
+> Keep the approved scope, peers, periods, cutoff and financial inputs. Use only the active evidence. No new collection, provider calls, web searches, archives, previous chats or prior outputs.
+>
+> Start at evidence extraction and run through synthesis, independent reviews and delivery of a new editable PowerPoint. Stop there for my review. We'll compare versions separately.
+
 ## Check the workflow in a fresh chat
 
 Send only the opening message. The first reply should offer all three routes and wait, without shortlisting peers or proposing metrics. Choose the broad route even if another is recommended. The agent should proceed to design without requiring a segment choice or starting collection. If you ask for the “top five” without a ranking basis or date, it should clarify those before naming companies.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.6.0 · 27 December 2026
+
+Industry only. Replace brokerage count targets with full in-scope discovery and document review. Reconcile questions and alternative evidence before declaring gaps. Require integrated exhibits, an educational opening and conclusion, clear terminology and independent visual effectiveness checks. Add a [blind offline rebuild prompt](industry_message_templates.md#rebuild-from-frozen-evidence-in-a-fresh-chat), frozen-input checks and StockScans study guards. No new roles or user checkpoints. Existing evidence contracts remain available; company workflow stays on 5.3.0.
+
 ## 5.5.0 · 27 December 2026
 
 Industry scoping now offers three routes before proposing peers: industry-wide, focused sub-industry or industry with selective depth. The user chooses; narrowing is optional. Research design and workbook approval remain separate decisions. Added [message templates and a fresh-chat acceptance check](industry_message_templates.md).
