@@ -58,8 +58,6 @@ def check(root, gate):
         require(len(result)==len(items),'duplicate '+key)
         return result
     c=load('cycle')
-    import industry56
-    industry56.frozen(root,c)
     lean=quality.lean(c)
     modern=quality.managed(c)
     for name,keys in [('cycle','cycle_id scope start_timestamp stage status last_user_instruction workers provider_check output_paths'),
@@ -287,8 +285,6 @@ def check(root, gate):
         items=load('intelligence')
         if lean and gate=='inputs': quality.intelligence(spec,c,sources,items,root)
         else: findings=quality.synthesis(spec,c,sources,items,analysis,claims)
-    if c.get('workflow_version')==industry56.VERSION and gate!='inputs':
-        industry56.evidence(spec,sources,analysis,c['run_type'] in ('offline','revision'))
     research={k:v for k,v in analysis.items() if k!='datasets'}
     datasets_hash=hashlib.sha256(json.dumps(analysis.get('datasets',{}),sort_keys=True).encode()).hexdigest()
     fingerprint=hashlib.sha256(json.dumps([c['cycle_id'],scope,c.get('company'),research,dependencies,[(p,digest(local(p))) for p in sorted(set(inputs))]],sort_keys=True).encode()).hexdigest()
@@ -314,11 +310,9 @@ def check(root, gate):
         b=load('storyboard')
         prior=quality.prior_inventory(root,c)
         stamp=quality.storyboard(findings,items,b,[fingerprint] if lean else review,sources,claims,prior)
-        if c.get('workflow_version') in ('5.5.0',industry56.VERSION):
+        if c.get('workflow_version')=='5.5.0':
             import industry55
             industry55.plan(root/'processed',b,findings,claims,c,None if gate=='plan' else review)
-            if c['workflow_version']==industry56.VERSION:
-                industry56.plan(b,None if gate=='plan' else review,gate=='delivery')
             if gate=='delivery':
                 quality.words(review['presentation']['inspection'],'density continuity capacity')
         print('story_sha256',stamp)

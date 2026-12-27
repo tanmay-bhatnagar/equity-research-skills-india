@@ -3,8 +3,8 @@ import hashlib, json
 from pathlib import Path
 
 VERSION='5.3.0'
-INDUSTRY_VERSION='5.4.0'  # Original lean contract; existing callers depend on this alias.
-INDUSTRY_VERSIONS=(INDUSTRY_VERSION,'5.5.0','5.6.0')
+INDUSTRY_VERSION='5.4.0'
+INDUSTRY_VERSIONS=(INDUSTRY_VERSION,'5.5.0')
 PHASES='collection synthesis research_review storyboard completeness production delivery'.split()
 LEAN_PHASES='collection extraction synthesis review production delivery'.split()
 def need(ok,msg):

@@ -40,15 +40,11 @@ Or:
 
 > Walk me through [slide or finding]. What is directly supported by the evidence, what is interpretation, and what could overturn the conclusion?
 
-## Rebuild from frozen evidence in a fresh chat
+## Optional: reuse existing evidence without a refresh
 
-Use this **instead of the opening message** when the original study is archived and its approved inputs are already staged with `processed/frozen.json`. It tests evidence use, reasoning, presentation and review without testing live collection. Replace `[study path]` with the active industry directory, not the archive. Keep feedback and comparison for a different chat.
+Use instead of the opening message when you have already prepared the inputs for a blind comparison. This is a prompt for an offline presentation, not a managed research run or a technical block on network access.
 
-> Rebuild the industry presentation in `[study path]` using the v5.6 industry research and presentation skills. This is a blind, offline rebuild from frozen evidence, not a fresh study or refresh.
->
-> Keep the approved scope, peers, periods, cutoff and financial inputs. Use only the active evidence. No new collection, provider calls, web searches, archives, previous chats or prior outputs.
->
-> Start at evidence extraction and run through synthesis, independent reviews and delivery of a new editable PowerPoint. Stop there for my review. We'll compare versions separately.
+> Use the industry presentation skill to build a new editable PowerPoint from the supplied evidence in `[study path]`. Preserve the approved scope, peers, periods, cutoff and financial inputs. Work offline: no provider calls, web searches, archived outputs or previous chats. Re-examine the supplied material, develop the analysis and storyboard independently, and review the export. Save it separately without changing the inputs. Stop for my review; we'll compare versions later.
 
 ## Check the workflow in a fresh chat
 

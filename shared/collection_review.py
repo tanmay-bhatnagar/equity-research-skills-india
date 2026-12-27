@@ -22,7 +22,7 @@ def scope(spec):
 
 def check(base,spec,cycle):
     review=cycle.get('collection_review',{})
-    if not review and cycle.get('workflow_version') not in ('5.4.0','5.5.0','5.6.0'): return
+    if not review and cycle.get('workflow_version') not in ('5.4.0','5.5.0'): return
     # Already-extracted legacy packs remain reviewable without retroactive approval.
     if (cycle.get('workflow_version')=='5.4.0' and 'collection_review' not in cycle and 'quarter_labels' not in windows(spec)
             and cycle.get('status') not in ('collecting','awaiting-coverage-review')): return
@@ -30,7 +30,7 @@ def check(base,spec,cycle):
             'Stop: coverage workbook and explicit approval of this peer set required')
     require(digest(base/review['file'])==review['sha256'],'Coverage workbook changed; repeat review')
     require(review['fallback']==fallback_hash(base),'Exchange checks changed; repeat review')
-    if cycle.get('workflow_version') in ('5.5.0','5.6.0'):
+    if cycle.get('workflow_version')=='5.5.0':
         require(review.get('documents')==digest(base/'documents.json'),'Document inventory changed; repeat review')
 
 def fallback_hash(base):
@@ -216,7 +216,7 @@ def report(base,spec,cycle,snapshot=False):
     rows=inspect(base,spec)
     pending=reconcile(base,rows)
     documents=[]
-    if cycle.get('workflow_version') in ('5.5.0','5.6.0'):
+    if cycle.get('workflow_version')=='5.5.0':
         from industry55 import inventory
         documents,missing=inventory(base,spec)
         if missing:
@@ -248,7 +248,7 @@ def approve(base,spec,cycle,name,decision):
             'Record explicit user approval of the latest workbook')
     rows=inspect(base,spec)
     require(not reconcile(base,rows) and sha(rows)==review['inventory'],'Collection changed; regenerate workbook')
-    if cycle.get('workflow_version') in ('5.5.0','5.6.0'):
+    if cycle.get('workflow_version')=='5.5.0':
         from industry55 import inventory
         require(not inventory(base,spec)[1],'Incomplete original inventory')
     review.update(approval=decision,approved_at=datetime.now(IST).isoformat())
@@ -266,7 +266,7 @@ if __name__=='__main__':
     spec=load(base/'research_spec.json')
     cycle=load(base/'cycle.json')
     try:
-        require(cycle['scope']=='industry' and cycle['workflow_version'] in ('5.4.0','5.5.0','5.6.0'),'Industry v5.4–v5.6 only')
+        require(cycle['scope']=='industry' and cycle['workflow_version'] in ('5.4.0','5.5.0'),'Industry v5.4 or v5.5 only')
         require(cycle['status'] in ('collecting','awaiting-coverage-review'),'Not at collection review')
         if args.approve:approve(base,spec,cycle,args.approve,args.decision)
         else:print(json.dumps(report(base,spec,cycle)))

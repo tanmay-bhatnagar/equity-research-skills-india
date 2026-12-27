@@ -39,7 +39,7 @@ def routable(row):
 def review_scope(base):
     if not (base/'cycle.json').exists():return set()
     c=json.loads((base/'cycle.json').read_text())
-    if c.get('workflow_version') not in ('5.4.0','5.5.0','5.6.0'):return set()
+    if c.get('workflow_version') not in ('5.4.0','5.5.0'):return set()
     from collection_review import check
     spec=json.loads((base/'research_spec.json').read_text())
     check(base,spec,c)
@@ -205,7 +205,7 @@ def merge(study):
             if omissions: analysis['projects_omission']=' '.join(omissions)
             else: analysis.pop('projects_omission',None)
         tables={name:merge_table(base,name,key) for name,key in (('financials','id'),('projects','claim_id'))}
-        if (base/'cycle.json').exists() and json.loads((base/'cycle.json').read_text()).get('workflow_version') in ('5.5.0','5.6.0'):
+        if (base/'cycle.json').exists() and json.loads((base/'cycle.json').read_text()).get('workflow_version')=='5.5.0':
             from industry55 import protect_merge
             protect_merge(base,items,rows,tables,contradictions)
         if claimed: (base/'intelligence.json').write_text(json.dumps(items,indent=1,ensure_ascii=False)+'\n')

@@ -93,9 +93,6 @@ class Codex:
         self.p.terminate()
 
 def connect(ns):
-    if getattr(ns,'study',None):
-        from industry56 import allow_provider
-        allow_provider(ns.study)
     binary=ns.codex or os.environ.get('STOCKSCANS_CODEX') or shutil.which('codex')
     if not binary: raise SystemExit('Set --codex or STOCKSCANS_CODEX to a Codex CLI connected to the StockScans MCP')
     return Codex(binary,ns.server)
@@ -133,8 +130,6 @@ def keep_or_drop(study,rel,created,row):
 
 class Collector:
     def __init__(self,study,codex,pause,retry=False):
-        from industry56 import allow_provider
-        allow_provider(study)
         self.study,self.codex,self.pause,self.retry=Path(study),codex,pause,retry
         self.base=self.study/'processed'
         self.spec=json.loads((self.base/'research_spec.json').read_text())
@@ -459,8 +454,6 @@ def bump(base,calls,hits,check=None):
 def preflight(study,codex,issuer=None):
     """Always a live statement request, never satisfied from cache. Records provider_check in cycle.json only:
     a health check is not research evidence, so it never changes the source register or the inputs hash."""
-    from industry56 import allow_provider
-    allow_provider(study)
     base=Path(study)/'processed'
     spec=json.loads((base/'research_spec.json').read_text())
     k=issuer or spec['soic_material']['issuers'][0]
@@ -496,7 +489,7 @@ def collect(ns):
     only=set(ns.only.split(',')) if ns.only else None
     from collection_review import load,save,report
     cycle=load(base/'cycle.json')
-    if cycle.get('scope')!='industry' or cycle.get('workflow_version') not in ('5.4.0','5.5.0','5.6.0'):
+    if cycle.get('scope')!='industry' or cycle.get('workflow_version') not in ('5.4.0','5.5.0'):
         raise SystemExit('Industry v5.4 or v5.5 collection only')
     if cycle['status'] not in ('collecting','awaiting-coverage-review'):
         raise SystemExit('Collection closed; use targeted reads during research')

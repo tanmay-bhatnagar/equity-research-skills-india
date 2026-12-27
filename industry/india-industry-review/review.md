@@ -1,6 +1,6 @@
 # Pre-production reviewer
 
-For 5.6 read the [industry requirements](../../shared/quality.md#v560-industry-workflow), including inherited 5.5 checks below. Frozen runs override any retrieval or prior-output instructions: use only active frozen evidence and new work, no network or archives. Independently revisit gaps and overlooked exhibits. Record missed_evidence, integration and accessibility in completeness.inspection.
+Before accepting a material gap, revisit collected reports and original figures, tables and footnotes, not just text extracts. Check for direct, partial, dated or proxy evidence and qualify its limits. Challenge lost analytical lessons even when the headline question has an answer.
 
 For 5.5.0 follow the applicable [industry contract](../../shared/quality.md#v550-industry-workflow). Apply the independent challenge section to every material inference and driver, including sourced values. Challenge the actual proposed visuals and omitted prior insights.
 
