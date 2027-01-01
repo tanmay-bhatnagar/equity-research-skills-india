@@ -6,15 +6,9 @@ from datetime import date
 from quality import need, words
 from route_material import windows
 
-VERSION = "5.7.0"
-OWNERS = ("business", "finance", "management")
+from study_records import active, inventory, COMPANY_OWNERS as OWNERS
 
-
-def active(cycle):
-    if cycle.get("workflow_version") != VERSION:
-        return False
-    need(cycle.get("scope") == "company", "5.7.0 is a company workflow")
-    return True
+VERSION = "5.7.1"
 
 
 def universe(spec, cycle):
@@ -40,7 +34,6 @@ def universe(spec, cycle):
 
 
 def documents(base, spec, cycle, final=False):
-    from industry55 import inventory
     from route_material import read_rows
     focal = universe(spec, cycle)
     # Full original inventory for the focal issuer. Peer checks follow material findings.

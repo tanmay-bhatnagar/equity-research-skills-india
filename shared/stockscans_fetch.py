@@ -4,6 +4,7 @@ Collection reuses cached files; the preflight never does."""
 import argparse, hashlib, json, math, os, queue, re, shutil, subprocess, threading, time
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from study_records import active, load, save, COMPANY_REPORTS
 from route_material import register, route, locked, safe, read_rows, write_rows, columns, windows, IST, REPORT_KEYS
 
 STOP=re.compile(r'^\W*(error|failed|failure)\b|\b(rate.?limit(ed)?|unauthori[sz]ed|forbidden|expired token|invalid token|too many requests|'
@@ -133,6 +134,8 @@ class Collector:
         self.study,self.codex,self.pause,self.retry=Path(study),codex,pause,retry
         self.base=self.study/'processed'
         self.spec=json.loads((self.base/'research_spec.json').read_text())
+        cycle_file=self.base/'cycle.json'
+        self.company=active(load(cycle_file)) if cycle_file.exists() else False
         self.win=windows(self.spec)
         self.cutoff=date.fromisoformat(self.spec['cutoff'])
         self.calls=self.hits=0
@@ -223,15 +226,16 @@ class Collector:
             for period,n in (('annual',w['annual_years']),('quarterly',math.ceil((w['quarters']+w['baseline_quarters'])/4))):
                 self.fetch(f'{k}_statements_{period}_{n}y','getFinancialStatements',dict(companyKey=k,period=period,years=n),k,
                            'statements',title=f'{k} financial statements {period}',source_type='structured extract',limits=PROVIDER_NOTE)
-        for report in ('businessOverview','growthCatalysts','guidance','forensic'):
+        for report in COMPANY_REPORTS:
             if want(report): self.fetch(f'{k}_{report}','getCompanyReport',dict(companyKeys=[k],reportType=report),k,report)
-        if want('deepDive'): self.deep_dive(k)
+        if not self.company and want('deepDive'): self.deep_dive(k)
         if want('concallSummary'): self.concalls(k)
         if want('managementInterviews'): self.interviews(k)
         if want('segments'):
             for period in ('annual','quarterly'):
                 self.fetch(f'{k}_segments_{period}','getSegments',dict(companyKey=k,period=period),k,'segments',title=f'{k} segments {period}')
     def deep_dive(self,k):
+        if self.company: raise ValueError('Deep Dive is excluded for company studies')
         first=self.fetch(f'{k}_deepDive_01','getCompanyReport',dict(companyKeys=[k],reportType='deepDive'),k,'deepDive',title=f'{k} deepDive 1')
         if first is None: return
         first_id=self.last
@@ -450,7 +454,7 @@ def bump(base,calls,hits,check=None):
         cycle[key]=(cycle.get(key) or 0)+n
     if check:
         cycle['provider_check']=check
-        if cycle.get('workflow_version')=='5.7.0' and check['status']!='live':
+        if active(cycle) and check['status']!='live':
             cycle['status']='blocked'
     c.write_text(json.dumps(cycle,indent=1,ensure_ascii=False)+'\n')
 
@@ -460,10 +464,11 @@ def preflight(study,codex,issuer=None):
     base=Path(study)/'processed'
     spec=json.loads((base/'research_spec.json').read_text())
     k=issuer or spec['soic_material']['issuers'][0]
-    from company57 import active, universe
     cycle=json.loads((base/'cycle.json').read_text()) if (base/'cycle.json').exists() else {}
-    if active(cycle) and k!=universe(spec,cycle):
-        raise Stop('Company preflight requires the focal issuer')
+    if active(cycle):
+        from company57 import universe
+        if k!=universe(spec,cycle):
+            raise Stop('Company preflight requires the focal issuer')
     now=datetime.now(IST).isoformat(timespec='seconds')
     check=dict(provider='StockScans MCP',timestamp=now,issuer=k)
     try: text=codex.call('getFinancialStatements',companyKey=k,period='annual',years=1)
@@ -499,15 +504,17 @@ def collect(ns):
     issuers=ns.issuers.split(',') if ns.issuers else approved
     if not set(issuers)<=set(approved): raise SystemExit('Not in soic_material.issuers: '+', '.join(sorted(set(issuers)-set(approved))))
     only=set(ns.only.split(',')) if ns.only else None
-    from collection_review import load,save,report
     cycle=load(base/'cycle.json')
-    from company57 import active, universe
     company=active(cycle)
     if company:
-        if cycle['provider_check']['issuer']!=universe(run.spec,cycle) or cycle['status']!='collecting':
+        from company57 import universe
+        if only and 'deepDive' in only: raise SystemExit('Deep Dive is excluded for company studies')
+        if cycle["provider_check"]["issuer"]!=universe(run.spec,cycle) or cycle["status"]!="collecting":
             raise SystemExit('Confirm scope, collecting status and focal preflight')
     elif cycle.get('scope')!='industry' or cycle.get('workflow_version') not in ('5.4.0','5.5.0'):
-        raise SystemExit('Industry v5.4 or v5.5 collection only')
+        raise SystemExit('Unsupported workflow for collection')
+    else:
+        from collection_review import report
     if cycle['status'] not in ('collecting','awaiting-coverage-review'):
         raise SystemExit('Collection closed; use targeted reads during research')
     if not all(run.win.get(k) for k in ('annual_labels','quarter_labels')):

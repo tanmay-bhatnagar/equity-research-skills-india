@@ -79,6 +79,18 @@ class Company(unittest.TestCase):
         with self.assertRaises(sf.Stop): sf.preflight(self.root,client)
         self.assertEqual(self.load("cycle")["status"],"blocked")
 
+    def test_four_reports_only(self):
+        collector=sf.Collector(self.root,Mock(),0)
+        with patch.object(collector,"fetch") as fetch, patch.object(collector,"concalls"), \
+                patch.object(collector,"interviews"), patch.object(collector,"deep_dive") as deep:
+            for issuer in ("A","B"):
+                collector.issuer(issuer)
+            deep.assert_not_called()
+            reports=[call.args[2]["reportType"] for call in fetch.call_args_list
+                     if call.args[1]=="getCompanyReport"]
+            self.assertEqual(reports,["businessOverview","growthCatalysts","guidance","forensic"]*2)
+        with self.assertRaises(ValueError): collector.deep_dive("A")
+
     def test_role_routes(self):
         for title in ("guidance","forensic","concallSummary","segments","deepDive revenue","growthCatalysts","broker"):
             (self.root/"raw"/title).write_text(title)
@@ -88,7 +100,7 @@ class Company(unittest.TestCase):
         routes=rm.load_routes(self.base)
         self.assertEqual({k:v["owner"] for k,v in routes.items()},dict(guidance="management",
             forensic="management",concallSummary="management",segments="finance",
-            growthCatalysts="business",broker="business",**{"deepDive revenue":"finance"}))
+            growthCatalysts="business",broker="business"))
         self.save("intelligence_business",dict(guidance={}))
         with self.assertRaisesRegex(ValueError,"Wrong extraction owner"): rm.merge(self.root)
 

@@ -17,11 +17,11 @@ def lean(c):
     return True
 
 def managed(c):
-    from company57 import active
+    from study_records import active
     return lean(c) or active(c) or c.get('workflow_version')==VERSION
 
 def written(c):
-    from company57 import active
+    from study_records import active
     return lean(c) or active(c)
 
 def sha(x):
@@ -100,7 +100,13 @@ def intelligence(spec,c,sources,items,root=None,partial=False):
     branches=framework(spec)
     kinds=('stockscans_report','soic_session','broker')
     if written(c): education(spec,sources)
-    required={k for k,v in sources.items() if v['source_type'] in kinds and v['read_status']=='reviewed'}
+    from study_records import active
+    if active(c):
+        excluded = {k for k,v in sources.items() if v['source_type']=='stockscans_report' and 'deepDive' in v.get('title','')}
+        need(not excluded.intersection(items), 'Deep Dive excluded from company research')
+    else:
+        excluded = set()
+    required={k for k,v in sources.items() if k not in excluded and v['source_type'] in kinds and v['read_status']=='reviewed'}
     if not partial:
         need(required<=items.keys(),'Missing individual extraction '+str(sorted(required-items.keys())))
     seen=set()
@@ -259,7 +265,7 @@ def roles(c):
     words(a,'lead synthesis storyboard producer')
     need(len({a[k] for k in ('lead','synthesis','producer')})==3,'Separate synthesis and production')
     if lean(c): need(a['storyboard']==a['synthesis'],'v5.4.0 synthesis owns the storyboard')
-    from company57 import active
+    from study_records import active
     if active(c):
         words(a, 'business finance management')
         people=[a[k] for k in ('lead','synthesis','producer','business','finance','management')]

@@ -576,7 +576,7 @@ class Quality(unittest.TestCase):
             roles=[dict(role='finance',tokens=dict(input_tokens=15))]
             self.assertEqual(usage.calibration(base,roles)['finance']['bytes_per_input_token'],2.0)
     def test_integrated_company57(self):
-        self.c.update(workflow_version='5.7.0',scope='company',
+        self.c.update(workflow_version='5.7.1',scope='company',
                       provider_check=dict(status='live',issuer='firm',live_call=True))
         self.c['authors'].update(finance='fin',management='mgr',business='biz')
         self.integrated('company',company57=True)
@@ -604,6 +604,7 @@ class Quality(unittest.TestCase):
                 company='firm',thesis_path=None,review_path='processed/review.json',discussion_path=None,
                 output_paths=['processed/review.json']))
             types={k:'gap: not covered' for k in (MATERIAL if lean or company57 else REPORTS)};types['guidance']='R'
+            if company57: types.pop('deepDive')
             soic=dict(soic_material=dict(issuers=['firm'],reports={'firm':types},
                       concalls={'firm':{'Q4 FY24':'gap: no calls held','Q3 FY24':'gap: no calls held'}})) if lean or company57 else \
                 dict(soic_discovery=dict(queries=['rates'],issuers=['firm'],reports={'firm':types},sessions=[],gaps=['missing']))

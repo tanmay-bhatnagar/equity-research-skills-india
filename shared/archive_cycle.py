@@ -47,17 +47,21 @@ def inventory(entries: list[Path], target: Path) -> list[dict]:
 
 
 def validate_target(target: Path, root: Path, scope: str) -> Path:
-    if root.is_symlink() or target.is_symlink() or (scope == "stock" and target.parent.is_symlink()):
+    if root.is_symlink() or target.is_symlink() or target.parent.is_symlink():
         raise ValueError("The target must be a real directory, not a symlink")
     target = target.resolve(strict=True)
     root = root.resolve(strict=True)
     if not (root / ".industry-research-root").is_file() or (root / ".industry-research-root").is_symlink():
         raise ValueError("Expected a dedicated research root containing .industry-research-root")
     relative = target.relative_to(root)
-    if len(relative.parts) != (1 if scope == "industry" else 2):
-        raise ValueError("Industry scope requires root/industry; stock scope root/industry/stock")
+    branch = {"industry": "industry", "stock": "company"}.get(scope)
+    if len(relative.parts) != 2 or relative.parts[0] != branch:
+        raise ValueError("Expected root/industry/<slug> or root/company/<slug> matching the scope")
+    if any(p.name not in {"archive", "processed", "raw"} and (p/"processed").is_dir()
+           for p in target.iterdir() if p.is_dir()):
+        raise ValueError("Separate nested studies before refreshing")
     if any(part in RESERVED or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", part)
-           for part in relative.parts):
+           for part in relative.parts[1:]):
         raise ValueError("Target must use industry/stock slugs, not reserved or archive paths")
     if not target.is_dir() or (target / "SKILL.md").exists():
         raise ValueError("Target must be a research directory, not a skill")

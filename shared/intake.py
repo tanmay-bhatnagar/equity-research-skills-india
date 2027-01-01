@@ -2,9 +2,12 @@
 import argparse, csv, json
 from pathlib import Path
 from coverage_check import FIELDS
+from study_records import active, COMPANY_REPORTS, COMPANY_OWNERS
 
-REPORTS = ('businessOverview','growthCatalysts','guidance','forensic','deepDive')
-MATERIAL = REPORTS + ('concallSummary','managementInterviews','segments')
+REPORTS = COMPANY_REPORTS + ('deepDive',)
+EXTRAS = ('concallSummary','managementInterviews','segments')
+MATERIAL = REPORTS + EXTRAS
+COMPANY_MATERIAL = COMPANY_REPORTS + EXTRAS
 
 def require(ok, error):
     if not ok:
@@ -15,8 +18,8 @@ def material(spec, cycle, sources, matrix, base, final=False):
     import quality
     from route_material import load_routes, read_rows, routable, windows
     m = spec['soic_material']
-    from company57 import active, universe
     if active(cycle):
+        from company57 import universe
         require(universe(spec,cycle)==cycle['provider_check'].get('issuer') and cycle['provider_check'].get('live_call'),
                 'Live focal statement check required')
         require(set(m.get('concalls',{}))==set(m['issuers']), 'Missing or unapproved concall issuer')
@@ -45,7 +48,9 @@ def material(spec, cycle, sources, matrix, base, final=False):
                     ((row['source_type']=='stockscans_report' and 'concallSummary' in row['title']) or row['source_type']=='transcript')),
                     f'{entity} {quarter} concall missing or unexplained')
     for entity, types in m['reports'].items():
-        for name in MATERIAL:
+        if active(cycle):
+            require('deepDive' not in types, 'Company report selection excludes Deep Dive')
+        for name in (COMPANY_MATERIAL if active(cycle) else MATERIAL):
             value = types.get(name)
             gap = isinstance(value,str) and value.startswith('gap:') and len(value[4:].split())>=2
             ids = value if isinstance(value,list) else [value]
@@ -54,15 +59,15 @@ def material(spec, cycle, sources, matrix, base, final=False):
                     f'{entity} {name} missing, mislabelled or unexplained')
     routes = load_routes(base)
     if active(cycle):
-        from company57 import OWNERS
-        require(all(r['owner'] in OWNERS and sid in catalog and r['issuer']==catalog[sid]['issuer']
+        require(all(r['owner'] in COMPANY_OWNERS and r['report']!='deepDive' and sid in catalog and r['issuer']==catalog[sid]['issuer']
                     and r['path']==catalog[sid]['path'] for sid,r in routes.items()),'Invalid company assignment')
         require(len(routes)==len(read_rows(base/'routing.csv')), 'Duplicate owner')
         if final:
             require(set(m['issuers']) <= {r['entity'] for r in matrix},'Missing approved company or peer coverage')
     removed=set(m.get('removed_issuers',[]))-set(m['issuers'])
     require(not any(r['issuer'] in removed for r in routes.values()),'Rebuild routing after peer changes')
-    unrouted = {k for k,r in catalog.items() if routable(r) and r['issuer'] not in removed} - routes.keys()
+    unrouted = {k for k,r in catalog.items() if routable(r) and r['issuer'] not in removed
+                and not (active(cycle) and 'deepDive' in r['title'])} - routes.keys()
     require(not unrouted, 'Run route_material.py for '+', '.join(sorted(unrouted)))
     path = base/'intelligence.json'
     packet = json.loads(path.read_text()) if path.exists() else {}

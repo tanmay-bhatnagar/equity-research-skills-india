@@ -5,16 +5,7 @@ from pathlib import Path
 from route_material import IST, read_rows, require, windows
 from quality import sha
 
-def load(path):
-    return json.loads(path.read_text(encoding='utf8'))
-
-def save(path,data):
-    tmp=path.with_suffix('.tmp')
-    tmp.write_text(json.dumps(data,indent=1,ensure_ascii=False)+'\n',encoding='utf8')
-    tmp.replace(path)
-
-def digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from study_records import load, save, digest, inventory
 
 def scope(spec):
     m=spec['soic_material']
@@ -217,7 +208,6 @@ def report(base,spec,cycle,snapshot=False):
     pending=reconcile(base,rows)
     documents=[]
     if cycle.get('workflow_version')=='5.5.0':
-        from industry55 import inventory
         documents,missing=inventory(base,spec)
         if missing:
             save(base/'documents_pending.json',missing)
@@ -249,7 +239,6 @@ def approve(base,spec,cycle,name,decision):
     rows=inspect(base,spec)
     require(not reconcile(base,rows) and sha(rows)==review['inventory'],'Collection changed; regenerate workbook')
     if cycle.get('workflow_version')=='5.5.0':
-        from industry55 import inventory
         require(not inventory(base,spec)[1],'Incomplete original inventory')
     review.update(approval=decision,approved_at=datetime.now(IST).isoformat())
     check(base,spec,cycle)

@@ -119,7 +119,7 @@ def family(owner):
 
 def _route(study,assign,budget,rebalance):
     base=study/'processed'
-    from company57 import active, OWNERS as company_owners
+    from study_records import active, COMPANY_OWNERS as company_owners
     company=active(json.loads((base/'cycle.json').read_text())) if (base/'cycle.json').exists() else False
     removed=review_scope(base)
     sources=[r for r in read_rows(base/'source_register.csv') if routable(r) and r['issuer'] not in removed]
@@ -128,6 +128,8 @@ def _route(study,assign,budget,rebalance):
     fresh={}
     for r in sources:
         report=report_of(r)
+        if company and report=="deepDive":
+            continue
         size=(study/r['path']).stat().st_size if r['path']!='NA' else 0
         fresh[r['id']]=dict(source_id=r['id'],issuer=r['issuer'],report=report,owner=base_owner(r,report),path=r['path'],bytes=size)
     if company:
@@ -185,7 +187,7 @@ def merge(study):
     from coverage_check import FIELDS as COVERAGE
     study=Path(study);base=study/'processed'
     review_scope(base)
-    from company57 import active
+    from study_records import active
     company=active(json.loads((base/'cycle.json').read_text())) if (base/'cycle.json').exists() else False
     owner_of=lambda f:f.stem.split('_',1)[1]
     with locked(base):
@@ -222,7 +224,7 @@ def merge(study):
             else: analysis.pop('projects_omission',None)
         tables={name:merge_table(base,name,key) for name,key in (('financials','id'),('projects','claim_id'))}
         if company or ((base/'cycle.json').exists() and json.loads((base/'cycle.json').read_text()).get('workflow_version')=='5.5.0'):
-            from industry55 import protect_merge
+            from study_records import protect_merge
             protect_merge(base,items,rows,tables,contradictions)
         if claimed: (base/'intelligence.json').write_text(json.dumps(items,indent=1,ensure_ascii=False)+'\n')
         if rows: write_rows(base/'coverage.csv',COVERAGE,list(rows.values()))

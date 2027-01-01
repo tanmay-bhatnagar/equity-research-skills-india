@@ -10,7 +10,7 @@ Trace a material change through the business, reinvestment and the owners' share
 
 ## Research dossier
 
-Map coverage.csv to eight lenses. Use Business Overview and Deep Dive for business economics, written SOIC material and original filings for competition and regulation, financial statements for performance, project disclosures for capital allocation, Guidance and interviews for management execution, Growth Catalysts for dependencies, Forensic for governance, and dated valuation history for market expectations. Check each material interpretation against primary evidence and retain disagreements.
+Map coverage.csv to eight lenses. Use Business Overview and primary disclosures for business economics, written SOIC material and original filings for competition and regulation, financial statements for performance, project disclosures for capital allocation, Guidance and interviews for management execution, Growth Catalysts for dependencies, Forensic for governance, and dated valuation history for market expectations. Check each material interpretation against primary evidence and retain disagreements.
 
 For material projects record phase, stage, budget, spent and remaining amounts, financing, capacity, utilisation, commissioning, ramp and revisions as disclosed. Distinguish maintenance from expansion and avoid summing overlapping phases. Show two historical years by default and available guidance up to three years ahead. Mark each future input and derived display with status, source date and assumptions. Do not interpolate or assign dates to undated plans.
 
@@ -103,7 +103,7 @@ Use the dossier plus the Word discussion summary when available to write a disti
 - Valuation at the decision date, supported expectations and limits.
 - Risks, dependencies, falsification conditions and monitorables.
 - Open disagreements/verification limits and what would change the assessment.
-- The company cycle, industry edition if used and links to the dossier, discussions and source register.
+- The company cycle and links to the dossier, discussions and source register.
 
 Keep user conclusions distinct from agent judgments. Do not imply a purchase, exit, holding period or rationale the user has not supplied. Preserve the initial dossier so readers can distinguish pre-discussion analysis from the later thesis.
 

@@ -1,10 +1,10 @@
 # Research and presentation execution
 
-For new companies follow [Company 5.7.0](quality.md#company-570) over legacy instructions below. Use written collection and routed extraction, optional targeted lessons, full focal originals and separate reviews. Skip legacy soic_discovery, lead extraction and quarter-by-quarter provider requests.
+For new companies follow [Company 5.7.1](quality.md#company-571) over legacy instructions below. Use written collection and routed extraction, optional targeted lessons, full focal originals and separate reviews. Skip legacy soic_discovery, lead extraction and quarter-by-quarter provider requests.
 
-Use the [quality gates](quality.md) for the recorded version. New industry cycles use 5.5.0 and new company cycles use 5.7.0. Keep earlier records on their original contracts.
+Use the [quality gates](quality.md) for the recorded version. New industry cycles use 5.5.0 and new company cycles use 5.7.1. Keep earlier records on their original contracts.
 
-Read only the current phase. Use version 5.7.0 for new company cycles and 5.5.0 for new industry cycles. Existing cycles keep their records. Do not migrate prior evidence, run a study or trigger a user handoff merely because a skill changed.
+Read only the current phase. Use version 5.7.1 for new company cycles and 5.5.0 for new industry cycles. Existing cycles keep their records. Do not migrate prior evidence, run a study or trigger a user handoff merely because a skill changed.
 
 ## Before research assignments (legacy 5.3 only)
 
@@ -27,7 +27,7 @@ Reuse [deck.py](deck.py) with python-pptx and openpyxl for local builds. Create 
 
 ## Automatic reporting
 
-In cycle.json record workflow_version (5.7.0 company, 5.5.0 industry), run_type (full, refresh, revision or offline), timezone-aware start_timestamp from the request, provider_calls, source_cache_hits and workers. Include lead and each actual invocation with unique role, model, effort, start and end, context mode and optional usage with input_tokens, cached_input_tokens and output_tokens. Collect exclusive invocation deltas. Cached input is included in input. Never add reasoning twice or combine parent rollups with child counts. Use null for unavailable figures. Track paused intervals and reasons separately. Inline work shares lead counters.
+In cycle.json record workflow_version (5.7.1 company, 5.5.0 industry), run_type (full, refresh, revision or offline), timezone-aware start_timestamp from the request, provider_calls, source_cache_hits and workers. Include lead and each actual invocation with unique role, model, effort, start and end, context mode and optional usage with input_tokens, cached_input_tokens and output_tokens. Collect exclusive invocation deltas. Cached input is included in input. Never add reasoning twice or combine parent rollups with child counts. Use null for unavailable figures. Track paused intervals and reasons separately. Inline work shares lead counters.
 
 The managed delivery CLI writes processed/usage.json automatically. For better coverage pass --log ROLE=PATH for each authorized local session log with matching time bounds. Use only exact session counters, never scan unrelated conversations, copy logs into the pack or persist local log paths. The reader ignores chat content. For blocked or interrupted runs, refreshes after final review and standalone work run python3 -B ../../shared/usage.py STUDY_PATH --through ISO_TIMESTAMP with the same optional flags. A standalone presentation uses its own output workspace and minimal timing record, never modifying an incoming pack. A missing counter is not a research failure. Report partial coverage, never infer zero usage or savings. Keep one report for the run and preserve earlier run reports before replacing.
 

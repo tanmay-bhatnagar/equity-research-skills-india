@@ -6,7 +6,7 @@ Use the shared [company workflow](../../shared/quality.md#company-570). Give eac
 Resolve identity, confirm scope once, coordinate the live check, collection, original inventory and assignments. Reconcile handoffs and blockers. Keep private evidence outside the package. Report source utilisation and measured usage by stage, including missing counters.
 
 ## Business
-Own Business Overview, catalysts, commercial Deep Dive sections, broker research and market context. Explain a customer transaction, changing economics, competition, relevant jurisdictions and project milestones. Test why an advantage might endure or fail. Read the full focal annual reports across the team with explicit section ownership.
+Own Business Overview, catalysts, independently collected commercial evidence, broker research and market context. Explain a customer transaction, changing economics, competition, relevant jurisdictions and project milestones. Test why an advantage might endure or fail. Read the full focal annual reports across the team with explicit section ownership.
 
 ## Finance
 Own financial sections, segments, statements, peer comparability and the calculation library. Reconcile units, fiscal intervals, ownership, group boundaries, funding, per-share changes and dated valuation. Trace capital deployed to observable returns. Check comparable broker expectations against actuals. No internal forecasting.

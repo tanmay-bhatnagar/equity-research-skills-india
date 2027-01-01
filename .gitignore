@@ -65,5 +65,7 @@
 !/shared/usage.py
 !/shared/validate_research.py
 !/shared/company57.py
+!/shared/study_records.py
+!/tests/test_independence.py
 !/company/india-company-analysis/roles.md
 !/tests/test_company57.py

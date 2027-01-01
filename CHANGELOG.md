@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 5.7.1 · 2 January 2027
+
+Company studies independently research their market and use four written reports without Deep Dive. Industry retains its five reports and workflow 5.5.0. Shared inventory, merge protection and usage reporting run independently of either specialist module. Private industry and company workspaces have separate refresh boundaries. Offline fixtures exercise each workflow with the other removed.
 
 Company checks now require timely evidence for missed commitments or a documented explicit abandonment. ROE and ROCE inputs must share a reporting basis.
 

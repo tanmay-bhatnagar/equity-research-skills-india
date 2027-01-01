@@ -8,4 +8,6 @@ For a study, follow the selected SKILL.md and shared/quality.md. Research requir
 
 For changes, check affected workflows, update tests and release notes and keep relative links portable. Review new paths explicitly in .gitignore. Run python3 -B shared/check_release.py and inspect the staged diff before publishing. Never include private material in a commit or a test log.
 
-New companies follow [Company 5.7.0](shared/quality.md#company-570) and the [role briefs](company/india-company-analysis/roles.md). Use one scope confirmation, shared written collection, separate management ownership and three independent reviews. Industry remains on workflow 5.5.0. Keep old workflows readable and use offline fictional fixtures for changes to shared code.
+New companies follow [Company 5.7.1](shared/quality.md#company-571) and the [role briefs](company/india-company-analysis/roles.md). Use one scope confirmation, shared written collection, separate management ownership and three independent reviews. Industry remains on workflow 5.5.0. Keep old workflows readable and use offline fictional fixtures for changes to shared code.
+
+Use independent private branches industry/<slug> and company/<slug>. Never import an industry study into a company cycle. Only industry collection requests Deep Dive. Keep shared utilities neutral and run the two isolated acceptance suites as part of the release check.

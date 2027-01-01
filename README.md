@@ -6,7 +6,7 @@ Two workflows for AI agents that research Indian listed companies and industries
 
 **What you get** is a set of instructions and Python helpers. Bring your own AI host and authorised data access. You can try the presentation workflows with your own evidence offline. No datasets, subscriptions, research reports or credentials are included.
 
-**Release 5.7.0** keeps the [5.5.0 industry workflow](shared/quality.md#v550-industry-workflow). Keep `workflow_version` at `5.5.0` for new industry records. New companies use [5.7.0](shared/quality.md#company-570). Earlier cycles retain their recorded workflow. For industry studies review the Excel coverage and original-document inventory before analysis. Peer changes require renewed approval.
+**Release 5.7.1** keeps the [5.5.0 industry workflow](shared/quality.md#v550-industry-workflow). Keep `workflow_version` at `5.5.0` for new industry records. New companies use [5.7.1](shared/quality.md#company-571). Earlier cycles retain their recorded workflow. For industry studies review the Excel coverage and original-document inventory before analysis. Peer changes require renewed approval.
 
 Read every distinct relevant accessible brokerage report, revisit apparent gaps in the collected evidence and preserve independently useful findings. The opening explains the industry and its economics; the conclusion returns to those questions with evidence and signals to watch. These are editorial instructions, not additional gates. To validate an older 5.6.0 pack use its matching release.
 
@@ -41,7 +41,7 @@ python3 -m venv .venv
 python -m pip install -r equity-research-skills-india/requirements.txt
 ```
 
-Open the **parent directory** in your AI host. Keep private work in a sibling folder such as `investment-research/`. For a first offline example, place your own authorised evidence in a separate folder and ask your agent:
+Open the **parent directory** in your AI host. Keep private work in a sibling folder such as `equity-research/`. For a first offline example, place your own authorised evidence in a separate folder and ask your agent:
 
 > Read equity-research-skills-india/industry/investment-presentation/SKILL.md. Use only the supplied evidence in ./my-evidence to explain what drives profitability, how it differs across companies and what remains uncertain. Save the editable deck outside the repository.
 
@@ -80,9 +80,9 @@ Reviewers check source use, calculations, missing explanations and the exported 
 
 > Read equity-research-skills-india/company/india-company-analysis/SKILL.md. Start a company review for my chosen NSE ticker. Propose peers, scope, periods, metrics and exclusions for my confirmation. Use ./my-research as the research root.
 
-No prior industry dossier is required. Company research requires StockScans. After confirmation the assistant checks live statements, requests all five reports, verifies filings and delivers a full PowerPoint dossier for review. Default coverage is two years and eight quarters. Discuss on request. Create a Word thesis only after confirming investment and explicitly requesting it. Append discussed quarterly reviews to that same file. An explicit company refresh archives only the selected stock. Keep the bundle together for the shared archive helper.
+No prior industry dossier is required. Company research requires StockScans. After confirmation the assistant checks live statements, requests Business Overview, Growth Catalysts, Guidance and Forensic for each approved issuer, verifies filings and delivers a full PowerPoint dossier for review. Default coverage is two years and eight quarters. Discuss on request. Create a Word thesis only after confirming investment and explicitly requesting it. Append discussed quarterly reviews to that same file. An explicit company refresh archives only the selected stock. Keep the bundle together for the shared archive helper.
 
-One confirmation covers collection through delivery. A short lead workflow routes written reports, call summaries, recovery transcripts, segments, management interviews and broker research to three specialists. Read full focal annual reports and calls, check issuer and exchange originals and reuse current industry evidence selectively. Review every distinct relevant accessible brokerage report. Lessons are optional for specific unanswered questions.
+One confirmation covers collection through delivery. A short lead workflow routes written reports, call summaries, recovery transcripts, segments, management interviews and broker research to three specialists. Read full focal annual reports and calls, check issuer and exchange originals and investigate market context independently. Company work never collects Deep Dive or uses an industry pack. Industry work retains its five reports. Review every distinct relevant accessible brokerage report. Lessons are optional for specific unanswered questions.
 
 Learn how the business is changing, what protects returns and how funding and execution affect existing shareholders. Follow commitments through outcomes and revisions. The synthesis author and producer work separately from three independent reviewers. The [company briefs](company/india-company-analysis/roles.md) explain responsibilities. For subsequent requested quarterly updates collect changes since the prior cutoff and revisit the original argument without rewriting it.
 
@@ -120,15 +120,25 @@ This standalone route needs no financial connector. Use the company skills for c
 
 StockScans is mandatory for company research and the default for industry research. Only an industry brief may explicitly select another authorised provider. The assistant must retrieve a live company statement before starting research or revising the review. If access fails, it stops and alerts you. Keep credentials in your host’s secure connector settings.
 
-The default output directory is `investment-research/<industry>/` under your working directory. Use a separate empty directory for a custom root. Originals go in `raw/` and the presentation, sources and calculations go in `processed/`. Keep private evidence outside this distribution. Check the source licences before sharing a completed research pack.
+Keep one private root next to the package, with a separate workspace per subject.
+
+```text
+equity-research/
+  .industry-research-root
+  industry/<industry-slug>/
+  company/<stock-slug>/
+```
+
+Each study owns its raw, processed and archive directories. An industry refresh leaves all companies alone. To migrate a legacy layout, preserve the root marker, separate active stocks from industries and verify file hashes before refreshing. Keep dated archives intact. The helper rejects legacy or cross-scope targets. Use a separate empty directory for a custom root. Originals go in `raw/` and the presentation, sources and calculations go in `processed/`. Keep private evidence outside this distribution. Check the source licences before sharing a completed research pack.
 
 Explicitly approve a specific finished deck to retain that version and its supporting research. The assistant removes superseded generated versions of that deck in the active cycle. Feedback alone leaves drafts intact. Original evidence and archives are preserved.
 
 An explicit fresh review archives the previous cycle. A discussion or slide correction leaves the research cycle intact. The archive helper checks the root marker and previews proposed moves. Only use `--apply` for an explicitly requested refresh. From the bundle folder, replace the example paths with actual paths.
 
 ```sh
-python3 shared/archive_cycle.py /path/to/research/hospitals --root /path/to/research --scope industry
-python3 shared/validate_research.py /path/to/research/hospitals --gate delivery
+python3 shared/archive_cycle.py /path/to/research/industry/hospitals --root /path/to/research --scope industry
+python3 shared/archive_cycle.py /path/to/research/company/example --root /path/to/research --scope stock
+python3 shared/validate_research.py /path/to/research/industry/hospitals --gate delivery
 python3 shared/presentation_audit.py /path/to/industry-primer.pptx --appendix 36
 ```
 

@@ -58,8 +58,9 @@ def check(root, gate):
         require(len(result)==len(items),'duplicate '+key)
         return result
     c=load('cycle')
-    import company57
-    company=company57.active(c)
+    from study_records import active
+    company=active(c)
+    if company: import company57
     lean=quality.lean(c)
     written=quality.written(c)
     modern=quality.managed(c)
@@ -97,6 +98,10 @@ def check(root, gate):
     require(analysis['findings'] and 'coverage' not in analysis,'require findings and coverage.csv only')
     inputs=['processed/'+x for x in ('research_spec.json','financials.csv','source_register.csv','coverage.csv')]
     sources=unique(rows('source_register',SOURCES),'id')
+    if company:
+        require(not any(s['source_type']=='stockscans_report' and 'deepDive' in s['title']
+                        and s['read_status']=='reviewed' for s in sources.values()),
+                'Deep Dive cannot support a company study')
     raw=root/'raw'
     require(raw.is_dir() and not raw.is_symlink(),'raw directory')
     originals={}
@@ -356,7 +361,7 @@ if __name__=='__main__':
     ns=cli.parse_args()
     try:
         check(ns.study,ns.gate)
-        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,'5.7.0',*quality.INDUSTRY_VERSIONS):
+        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,'5.7.0','5.7.1',*quality.INDUSTRY_VERSIONS):
             from usage import main as usage_report
             opts=[str(ns.study),'--through',datetime.now(IST).isoformat()]
             for log in ns.log:
