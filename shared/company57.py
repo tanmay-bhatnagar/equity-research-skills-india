@@ -1,4 +1,5 @@
 """Company-only scope and evidence checks. Keep review sequencing independent of collection."""
+import calendar
 import json
 import re
 from datetime import date
@@ -69,6 +70,25 @@ def documents(base, spec, cycle, final=False):
                  "Original after cutoff "+key)
 
 
+def deadline_end(value):
+    """Use the final day of a named month or March-ending fiscal period."""
+    value = value.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return date.fromisoformat(value)
+    fiscal = re.fullmatch(r"(?:Q([1-4])\s*)?FY\s*(\d{2}|\d{4})", value, re.I)
+    if fiscal:
+        year = int(fiscal[2]) + (2000 if len(fiscal[2]) == 2 else 0)
+        month = (6, 9, 12, 3)[int(fiscal[1] or 4)-1]
+        year -= int(month > 3)
+    else:
+        named = re.fullmatch(r"([A-Za-z]+)\s+(\d{4})", value)
+        months = {name.lower(): i for names in (calendar.month_name, calendar.month_abbr)
+                  for i, name in enumerate(names) if i}
+        need(named and named[1].lower() in months, "Use an unambiguous original deadline (YYYY-MM-DD)")
+        year, month = int(named[2]), months[named[1].lower()]
+    return date(year, month, calendar.monthrange(year, month)[1])
+
+
 def commitment(key, row, sources, focal, cutoff):
     if row["independent_verdict"] not in ("Delivered", "Partly delivered", "Missed"):
         return
@@ -85,6 +105,16 @@ def commitment(key, row, sources, focal, cutoff):
              and s["url"].startswith("https://"), key+" requires original evidence: "+i)
         pub = date.fromisoformat(s["publication_date"])
         need(start <= pub <= cutoff, key+" check commitment and outcome dates")
+    if row["independent_verdict"] == "Missed":
+        deadline = deadline_end(row["original_deadline"])
+        need(start <= deadline, key+" original deadline predates commitment")
+        abandoned = re.match(r"Abandoned \[([^\]]+)\]\s+\S", row["progress"].strip())
+        if abandoned:
+            need(abandoned[1] in ids, key+" abandonment must cite a reviewed outcome")
+        else:
+            need(cutoff >= deadline, key+" original deadline not reached")
+            need(any(date.fromisoformat(sources[i]["publication_date"]) >= deadline for i in ids),
+                 key+" needs outcome evidence from the deadline or later")
 
 
 def comparable(key, row, inputs):
@@ -104,7 +134,7 @@ def comparable(key, row, inputs):
     units = {x["unit"] for x in values}
     need(len(units) == 1 and "NA" not in units, key+" normalise input units first")
     if formula in ("growth", "cagr", "pp_change", "margin", "cash_conversion", "free_cash_flow",
-                   "net_debt", "working_capital", "debt_equity", "interest_cover", "capex_intensity"):
+                   "net_debt", "working_capital", "debt_equity", "interest_cover", "capex_intensity", "roe", "roce"):
         bases = {x["basis"] for x in values}
         need(len(bases) == 1 and "NA" not in bases, key+" reconcile reporting basis first")
     if formula in ("growth", "cagr", "pp_change"):

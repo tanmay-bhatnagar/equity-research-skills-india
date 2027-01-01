@@ -126,6 +126,46 @@ class Company(unittest.TestCase):
         row.update(independent_verdict="Not yet due",outcome_source_ids="NA")
         check()
 
+    def test_missed_requires_due_date_and_timely_evidence(self):
+        source=dict(issuer="A",url="https://issuer.example/call",read_status="reviewed",
+                    source_type="transcript",publication_date="2025-01-01")
+        sources=dict(a=source,b=dict(source,publication_date="2025-05-01"))
+        row=dict(independent_verdict="Missed",date="2025-01-01",original_deadline="March 2026",
+                 expected_outcome="Units shipped",progress="No shipments yet",source_id="a",outcome_source_ids="b")
+        def check(cutoff): co.commitment("promise",row,sources,"A",cutoff)
+        with self.assertRaisesRegex(ValueError,"deadline"): check(date(2025,6,30))
+        with self.assertRaisesRegex(ValueError,"outcome"): check(date(2026,4,1))
+        sources["b"]["publication_date"]="2026-03-30"
+        with self.assertRaises(ValueError): check(date(2026,4,1))
+        sources["b"]["publication_date"]="2026-04-01"
+        for deadline in ("March 2026","2026-03-31","FY26","Q4 FY26"):
+            row["original_deadline"]=deadline
+            check(date(2026,4,1))
+        row["original_deadline"]="eventually"
+        with self.assertRaises(ValueError): check(date(2026,4,1))
+
+    def test_early_abandonment_requires_explicit_outcome_reference(self):
+        source=dict(issuer="A",url="https://issuer.example/filing",read_status="reviewed",
+                    source_type="filing",publication_date="2025-01-01")
+        sources=dict(a=source,b=dict(source,publication_date="2025-05-01"))
+        row=dict(independent_verdict="Missed",date="2025-01-01",original_deadline="March 2026",
+                 expected_outcome="Units shipped",progress="Abandoned [b] p.4, project cancelled",
+                 source_id="a",outcome_source_ids="b")
+        def check(): co.commitment("promise",row,sources,"A",date(2025,6,30))
+        check()
+        for text in ("Abandoned [a] p.4","Abandoned [b]","Timing revised","Not abandoned"):
+            row["progress"]=text
+            with self.assertRaises(ValueError): check()
+
+    def test_returns_require_same_reporting_basis(self):
+        profit=dict(unit="INR",basis="consolidated",period="FY25")
+        capital=dict(profit,period="FY25 average")
+        for formula in ("roe","roce"):
+            with self.subTest(formula=formula):
+                co.comparable("return",dict(formula=formula),[profit,capital])
+                with self.assertRaisesRegex(ValueError,"reporting basis"):
+                    co.comparable("return",dict(formula=formula),[profit,dict(capital,basis="standalone")])
+
     def test_comparability(self):
         x=dict(basis="group",unit="INR",period="Q1 FY25",period_end="2024-06-30")
         y=dict(x,period="Q1 FY26",period_end="2025-06-30")

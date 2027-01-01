@@ -59,7 +59,7 @@ For each material commitment, retain date/speaker/source, original meaning, meas
 |---|---|
 | Delivered | Comparable outcome meets the original material commitment for its stated period/conditions. |
 | Partly delivered | A specified measurable part was achieved; state the remaining shortfall. |
-| Missed | The original deadline passed and comparable evidence demonstrates a shortfall. Explain changed conditions without erasing the original expectation. |
+| Missed | Comparable evidence at or after the original deadline demonstrates a shortfall, or management explicitly abandoned the commitment earlier. Document early abandonment using the [outcome evidence rules](../../shared/records.md). Explain changed conditions without erasing the original expectation. |
 | Not yet due | The original deadline has not passed. Progress may still be assessed separately. |
 | Unclear / insufficient evidence | Missing/disputed evidence, unquantified aspiration, incompatible definitions or a claim outside the available window prevents a fair grade. |
 

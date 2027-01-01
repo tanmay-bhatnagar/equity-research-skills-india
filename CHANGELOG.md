@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Company checks now require timely evidence for missed commitments or a documented explicit abandonment. ROE and ROCE inputs must share a reporting basis.
+
 ## 5.7.0 · 2 January 2027
 
 Company studies share written collection, transcript recovery, routing, original inventory and usage reporting with industry research. Focal originals, complete relevant brokerage reading, management accountability, shareholder economics and independent reviews inform the presentation and incremental thesis updates. Offline checks cover approved peers, original evidence, financial comparability and presentation integrity. Industry remains on workflow 5.5.0 with the 5.6.1 editorial guidance. Older studies keep their workflow.
