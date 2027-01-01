@@ -448,7 +448,10 @@ def bump(base,calls,hits,check=None):
     cycle=json.loads(c.read_text()) if c.exists() else {}
     for key,n in (('provider_calls',calls),('source_cache_hits',hits)):
         cycle[key]=(cycle.get(key) or 0)+n
-    if check: cycle['provider_check']=check
+    if check:
+        cycle['provider_check']=check
+        if cycle.get('workflow_version')=='5.7.0' and check['status']!='live':
+            cycle['status']='blocked'
     c.write_text(json.dumps(cycle,indent=1,ensure_ascii=False)+'\n')
 
 def preflight(study,codex,issuer=None):
@@ -457,6 +460,10 @@ def preflight(study,codex,issuer=None):
     base=Path(study)/'processed'
     spec=json.loads((base/'research_spec.json').read_text())
     k=issuer or spec['soic_material']['issuers'][0]
+    from company57 import active, universe
+    cycle=json.loads((base/'cycle.json').read_text()) if (base/'cycle.json').exists() else {}
+    if active(cycle) and k!=universe(spec,cycle):
+        raise Stop('Company preflight requires the focal issuer')
     now=datetime.now(IST).isoformat(timespec='seconds')
     check=dict(provider='StockScans MCP',timestamp=now,issuer=k)
     try: text=codex.call('getFinancialStatements',companyKey=k,period='annual',years=1)
@@ -465,8 +472,13 @@ def preflight(study,codex,issuer=None):
         raise
     if empty(text):
         with locked(base): bump(base,1,0,dict(check,status='unverified',error='No statement returned; check another confirmed peer'))
+        if active(cycle): raise Stop('Missing focal company statement; stop and alert the user')
         raise Stop(f'No statement returned for {k}; try another confirmed peer')
     basis=next((b for b in ('consolidated','standalone') if b in text.lower()),'unknown')
+    if active(cycle) and (basis=='unknown' or not re.search(r'(?i)profit|revenue|sales|income',text)
+                          or not re.search(r'\d',text)):
+        with locked(base): bump(base,1,0,dict(check,status='unverified'))
+        raise Stop('Focal statement missing basis, financial rows or values')
     with locked(base):
         bump(base,1,0,dict(check,status='live',period='annual',basis=basis,live_call=True,bytes=len(text.encode()),
                            response_sha256=hashlib.sha256(text.encode()).hexdigest()))
@@ -489,13 +501,18 @@ def collect(ns):
     only=set(ns.only.split(',')) if ns.only else None
     from collection_review import load,save,report
     cycle=load(base/'cycle.json')
-    if cycle.get('scope')!='industry' or cycle.get('workflow_version') not in ('5.4.0','5.5.0'):
+    from company57 import active, universe
+    company=active(cycle)
+    if company:
+        if cycle['provider_check']['issuer']!=universe(run.spec,cycle) or cycle['status']!='collecting':
+            raise SystemExit('Confirm scope, collecting status and focal preflight')
+    elif cycle.get('scope')!='industry' or cycle.get('workflow_version') not in ('5.4.0','5.5.0'):
         raise SystemExit('Industry v5.4 or v5.5 collection only')
     if cycle['status'] not in ('collecting','awaiting-coverage-review'):
         raise SystemExit('Collection closed; use targeted reads during research')
     if not all(run.win.get(k) for k in ('annual_labels','quarter_labels')):
         raise SystemExit('Confirm annual_labels and quarter_labels before collection')
-    cycle.update(status='collecting',collection_review={})
+    if not company: cycle.update(status='collecting',collection_review={})
     save(base/'cycle.json',cycle)
     run.codex=connect(ns)
     try:
@@ -504,6 +521,9 @@ def collect(ns):
             run.fetch('valuation_'+tag(sorted(approved)),'getValuation',dict(companyKeys=sorted(approved)),'peer set','valuation',
                       title='Peer valuation snapshot',source_type='structured extract',limits=PROVIDER_NOTE,track=False)
     except Stop as e:
+        if company:
+            cycle.update(status='blocked',provider_check=dict(cycle['provider_check'],status='failed'))
+            save(base/'cycle.json',cycle)
         print(json.dumps(dict(stopped=str(e),calls=run.calls,cache_hits=run.hits)))
         raise SystemExit(2)
     finally:
@@ -511,7 +531,7 @@ def collect(ns):
     gaps={k:[r for r,ids in v.items() if all(x.startswith('gap:') for x in ids)] for k,v in run.found.items()}
     print(json.dumps(dict(calls=run.calls,cache_hits=run.hits,gaps={k:v for k,v in gaps.items() if v},partial=run.partial,
                           quarter_gaps={k:[q for q,v in m.items() if v.startswith('gap:')] for k,m in run.quarters.items()},
-                          coverage=report(base,load(base/'research_spec.json'),load(base/'cycle.json'))),ensure_ascii=False))
+                          coverage=None if company else report(base,load(base/'research_spec.json'),load(base/'cycle.json'))),ensure_ascii=False))
 
 def educate(ns):
     """Optional: one targeted SOIC lesson search per confirmed question the written reports leave unexplained."""

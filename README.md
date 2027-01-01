@@ -6,7 +6,7 @@ Two workflows for AI agents that research Indian listed companies and industries
 
 **What you get** is a set of instructions and Python helpers. Bring your own AI host and authorised data access. You can try the presentation workflows with your own evidence offline. No datasets, subscriptions, research reports or credentials are included.
 
-**Release 5.6.1** uses the [5.5.0 industry workflow](shared/quality.md#v550-industry-workflow). Keep `workflow_version` at `5.5.0` for new industry records. Company studies retain 5.3.0. Review the Excel coverage and original-document inventory before analysis. Peer changes require renewed approval.
+**Release 5.7.0** keeps the [5.5.0 industry workflow](shared/quality.md#v550-industry-workflow). Keep `workflow_version` at `5.5.0` for new industry records. New companies use [5.7.0](shared/quality.md#company-570). Earlier cycles retain their recorded workflow. For industry studies review the Excel coverage and original-document inventory before analysis. Peer changes require renewed approval.
 
 Read every distinct relevant accessible brokerage report, revisit apparent gaps in the collected evidence and preserve independently useful findings. The opening explains the industry and its economics; the conclusion returns to those questions with evidence and signals to watch. These are editorial instructions, not additional gates. To validate an older 5.6.0 pack use its matching release.
 
@@ -81,6 +81,10 @@ Reviewers check source use, calculations, missing explanations and the exported 
 > Read equity-research-skills-india/company/india-company-analysis/SKILL.md. Start a company review for my chosen NSE ticker. Propose peers, scope, periods, metrics and exclusions for my confirmation. Use ./my-research as the research root.
 
 No prior industry dossier is required. Company research requires StockScans. After confirmation the assistant checks live statements, requests all five reports, verifies filings and delivers a full PowerPoint dossier for review. Default coverage is two years and eight quarters. Discuss on request. Create a Word thesis only after confirming investment and explicitly requesting it. Append discussed quarterly reviews to that same file. An explicit company refresh archives only the selected stock. Keep the bundle together for the shared archive helper.
+
+One confirmation covers collection through delivery. A short lead workflow routes written reports, call summaries, recovery transcripts, segments, management interviews and broker research to three specialists. Read full focal annual reports and calls, check issuer and exchange originals and reuse current industry evidence selectively. Review every distinct relevant accessible brokerage report. Lessons are optional for specific unanswered questions.
+
+Learn how the business is changing, what protects returns and how funding and execution affect existing shareholders. Follow commitments through outcomes and revisions. The synthesis author and producer work separately from three independent reviewers. The [company briefs](company/india-company-analysis/roles.md) explain responsibilities. For subsequent requested quarterly updates collect changes since the prior cutoff and revisit the original argument without rewriting it.
 
 ### Build a company deck offline
 

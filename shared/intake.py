@@ -11,11 +11,23 @@ def require(ok, error):
         raise ValueError(error)
 
 def material(spec, cycle, sources, matrix, base, final=False):
-    """v5.4.0 industry intake: SOIC written material per issuer, routed to one owner each."""
+    """Shared intake: SOIC written material per issuer, routed to one owner each."""
     import quality
-    from route_material import load_routes, routable, windows
+    from route_material import load_routes, read_rows, routable, windows
     m = spec['soic_material']
-    if cycle.get('workflow_version')=='5.5.0' or 'collection_review' in cycle or cycle.get('status') in ('collecting','awaiting-coverage-review') or 'quarter_labels' in windows(spec):
+    from company57 import active, universe
+    if active(cycle):
+        require(universe(spec,cycle)==cycle['provider_check'].get('issuer') and cycle['provider_check'].get('live_call'),
+                'Live focal statement check required')
+        require(set(m.get('concalls',{}))==set(m['issuers']), 'Missing or unapproved concall issuer')
+        for entity, calls in m['concalls'].items():
+            require(set(calls)==set(windows(spec)['quarter_labels']),entity+' mismatched quarters')
+            for label,sid in calls.items():
+                if sid.startswith('gap:'): continue
+                r=next((r for r in sources if r['id']==sid),{})
+                require((r.get('source_type')=='transcript' and r.get('period')==label)
+                        or r.get('title','').endswith('concallSummary '+label),entity+' wrong quarter '+label)
+    elif cycle.get('workflow_version')=='5.5.0' or 'collection_review' in cycle or cycle.get('status') in ('collecting','awaiting-coverage-review') or 'quarter_labels' in windows(spec):
         from collection_review import check
         check(base,spec,cycle)
     require(cycle['provider_check']['status']=='live' and spec.get('confirmation'), 'Confirm scope and live provider first')
@@ -41,6 +53,13 @@ def material(spec, cycle, sources, matrix, base, final=False):
                     and catalog[k]['issuer']==entity and name in catalog[k]['title'] for k in ids)),
                     f'{entity} {name} missing, mislabelled or unexplained')
     routes = load_routes(base)
+    if active(cycle):
+        from company57 import OWNERS
+        require(all(r['owner'] in OWNERS and sid in catalog and r['issuer']==catalog[sid]['issuer']
+                    and r['path']==catalog[sid]['path'] for sid,r in routes.items()),'Invalid company assignment')
+        require(len(routes)==len(read_rows(base/'routing.csv')), 'Duplicate owner')
+        if final:
+            require(set(m['issuers']) <= {r['entity'] for r in matrix},'Missing approved company or peer coverage')
     removed=set(m.get('removed_issuers',[]))-set(m['issuers'])
     require(not any(r['issuer'] in removed for r in routes.values()),'Rebuild routing after peer changes')
     unrouted = {k for k,r in catalog.items() if routable(r) and r['issuer'] not in removed} - routes.keys()
@@ -68,7 +87,7 @@ def material(spec, cycle, sources, matrix, base, final=False):
 
 def check(spec, cycle, sources, matrix, base=None, final=False):
     import quality
-    if quality.lean(cycle):
+    if quality.written(cycle):
         return material(spec, cycle, sources, matrix, base, final)
     modern=cycle.get('workflow_version')==quality.VERSION
     if modern:

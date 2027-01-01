@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.7.0 · 2 January 2027
+
+Company studies share written collection, transcript recovery, routing, original inventory and usage reporting with industry research. Focal originals, complete relevant brokerage reading, management accountability, shareholder economics and independent reviews inform the presentation and incremental thesis updates. Offline checks cover approved peers, original evidence, financial comparability and presentation integrity. Industry remains on workflow 5.5.0 with the 5.6.1 editorial guidance. Older studies keep their workflow.
+
 ## 5.6.1 · 27 December 2026
 
 Restore the 5.5.0 industry record format, Python helpers and checks. Keep the clearer opening and conclusion, visual guidance, comprehensive brokerage reading and evidence-gap review as instructions. Preserve distinct analytical lessons and supported partial answers. Remove 5.6.0-only gates and frozen-run machinery. The offline example is a prompt, not a managed mode. Company workflow remains 5.3.0.

@@ -64,3 +64,6 @@
 !/tests/test_quality.py
 !/shared/usage.py
 !/shared/validate_research.py
+!/shared/company57.py
+!/company/india-company-analysis/roles.md
+!/tests/test_company57.py

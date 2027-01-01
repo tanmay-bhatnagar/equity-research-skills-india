@@ -119,6 +119,8 @@ def family(owner):
 
 def _route(study,assign,budget,rebalance):
     base=study/'processed'
+    from company57 import active, OWNERS as company_owners
+    company=active(json.loads((base/'cycle.json').read_text())) if (base/'cycle.json').exists() else False
     removed=review_scope(base)
     sources=[r for r in read_rows(base/'source_register.csv') if routable(r) and r['issuer'] not in removed]
     existing={} if rebalance else load_routes(base)
@@ -128,6 +130,14 @@ def _route(study,assign,budget,rebalance):
         report=report_of(r)
         size=(study/r['path']).stat().st_size if r['path']!='NA' else 0
         fresh[r['id']]=dict(source_id=r['id'],issuer=r['issuer'],report=report,owner=base_owner(r,report),path=r['path'],bytes=size)
+    if company:
+        for x in fresh.values():
+            if x['report'] in ('guidance','forensic','managementInterviews','concallSummary','concallRecovery'):
+                x['owner']='management'
+            elif x['owner']=='industry':
+                x['owner']='business'
+        # Split reading into batches within each fixed role, never spawn extra roles.
+        budget=max(budget,1+sum(x['bytes'] for x in fresh.values()))
     issuers={x['issuer'] for x in fresh.values()}
     for key in overrides:
         require(key in fresh or key in issuers or key in OWNERS or key in REPORT_KEYS,'Unknown --assign key '+key)
@@ -160,6 +170,7 @@ def _route(study,assign,budget,rebalance):
         target=overrides.get(k) or overrides.get(x['report'])
         if not target and x['issuer'] in overrides and family(overrides[x['issuer']])==family(x['owner']): target=overrides[x['issuer']]
         if target: x['owner']=target
+        if company: require(x['owner'] in company_owners, 'Unknown company owner')
     write_rows(base/'routing.csv',FIELDS,sorted(routes.values(),key=lambda x:(x['owner'],x['issuer'],x['report'],x['source_id'])))
     summary={}
     for x in routes.values():
@@ -174,12 +185,17 @@ def merge(study):
     from coverage_check import FIELDS as COVERAGE
     study=Path(study);base=study/'processed'
     review_scope(base)
+    from company57 import active
+    company=active(json.loads((base/'cycle.json').read_text())) if (base/'cycle.json').exists() else False
     owner_of=lambda f:f.stem.split('_',1)[1]
     with locked(base):
         items,claimed={},{}
+        routes=load_routes(base) if company else {}
         for f in sorted(base.glob('intelligence_*.json')):
             for k,v in json.loads(f.read_text()).items():
                 require(k not in claimed,f'{k} extracted by both {claimed.get(k)} and {f.name}')
+                if company:
+                    require(routes.get(k,{}).get('owner')==owner_of(f),'Wrong extraction owner '+k)
                 claimed[k]=f.name;items[k]=v
         rows,owners={},{}
         for f in sorted(base.glob('coverage_*.csv')):
@@ -205,7 +221,7 @@ def merge(study):
             if omissions: analysis['projects_omission']=' '.join(omissions)
             else: analysis.pop('projects_omission',None)
         tables={name:merge_table(base,name,key) for name,key in (('financials','id'),('projects','claim_id'))}
-        if (base/'cycle.json').exists() and json.loads((base/'cycle.json').read_text()).get('workflow_version')=='5.5.0':
+        if company or ((base/'cycle.json').exists() and json.loads((base/'cycle.json').read_text()).get('workflow_version')=='5.5.0'):
             from industry55 import protect_merge
             protect_merge(base,items,rows,tables,contradictions)
         if claimed: (base/'intelligence.json').write_text(json.dumps(items,indent=1,ensure_ascii=False)+'\n')

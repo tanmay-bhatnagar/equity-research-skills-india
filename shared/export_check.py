@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 RID='{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id'
 
-def verify_export(deck, slides, datasets, claims):
+def verify_export(deck, slides, datasets, claims, *, check_titles=False):
     def need(ok,reason):
         if not ok:
             raise ValueError(reason)
@@ -42,6 +42,17 @@ def verify_export(deck, slides, datasets, claims):
         need(pages and len(pages)==len(slides),'slide coverage')
         for n,(path,spec) in enumerate(zip(pages,slides),1):
             slide=xml(path)
+            if check_titles:
+                def normal(text):
+                    return ''.join(text.split()).casefold()
+                titles = []
+                for shape in slide.findall('.//{*}sp'):
+                    props=shape.find('./{*}nvSpPr/{*}cNvPr')
+                    placeholder=shape.find('./{*}nvSpPr/{*}nvPr/{*}ph')
+                    if ((props is not None and props.get('name','').lower().startswith(('heading','title')))
+                            or (placeholder is not None and placeholder.get('type') in ('title','ctrTitle'))):
+                        titles.append(normal(''.join(t.text or '' for t in shape.findall('.//{*}t'))))
+                need(normal(spec['topic']) in titles, f'S{n} exported title differs from approved title')
             for tag,kind in [('tbl','tables'),('chart','charts')]:
                 objects=slide.findall('.//{*}'+tag)
                 ids=spec.get(kind,[])

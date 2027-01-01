@@ -2,9 +2,15 @@
 
 Read this with `SKILL.md`. The source window and manual handoffs in the skill override broader workflows described in upstream references.
 
+## Governing question
+
+How does the business create value, how is it changing, how durable is that advantage and how much reaches existing shareholders? Examine management's delivery and allocation of capital, financial resilience, permanent impairment risks and expectations reflected in valuation. Let the economics choose the investigations. Use the lenses below as prompts and allow several discoveries within one question.
+
+Trace a material change through the business, reinvestment and the owners' share of cash and earnings. Test claimed competitive advantages against observed customer behaviour, comparable firms and alternatives. Separate organic change from acquisition scope, industry or currency relief and accounting effects wherever supportable. Relate the capital committed to the outcomes actually delivered, funding risk, minority claims and dilution. Maintain uncertainty about causal attribution. Revisit original graphics and partial or dated evidence before concluding a material answer is unavailable.
+
 ## Research dossier
 
-Map coverage.csv to eight lenses. Use Business Overview and Deep Dive for business economics, SOIC lessons and original filings for competition and regulation, financial statements for performance, project disclosures for capital allocation, Guidance and interviews for management execution, Growth Catalysts for dependencies, Forensic for governance, and dated valuation history for market expectations. Check each material interpretation against primary evidence and retain disagreements.
+Map coverage.csv to eight lenses. Use Business Overview and Deep Dive for business economics, written SOIC material and original filings for competition and regulation, financial statements for performance, project disclosures for capital allocation, Guidance and interviews for management execution, Growth Catalysts for dependencies, Forensic for governance, and dated valuation history for market expectations. Check each material interpretation against primary evidence and retain disagreements.
 
 For material projects record phase, stage, budget, spent and remaining amounts, financing, capacity, utilisation, commissioning, ramp and revisions as disclosed. Distinguish maintenance from expansion and avoid summing overlapping phases. Show two historical years by default and available guidance up to three years ahead. Mark each future input and derived display with status, source date and assumptions. Do not interpolate or assign dates to undated plans.
 

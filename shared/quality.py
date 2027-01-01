@@ -1,4 +1,4 @@
-"""v5.3 managed gates and the lean v5.4 industry gates. Semantic judgements stay with independent reviewers."""
+"""Shared study gates. Written collection and merged review are independent choices."""
 import hashlib, json
 from pathlib import Path
 
@@ -17,7 +17,12 @@ def lean(c):
     return True
 
 def managed(c):
-    return lean(c) or c.get('workflow_version')==VERSION
+    from company57 import active
+    return lean(c) or active(c) or c.get('workflow_version')==VERSION
+
+def written(c):
+    from company57 import active
+    return lean(c) or active(c)
 
 def sha(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
@@ -94,7 +99,7 @@ def intelligence(spec,c,sources,items,root=None,partial=False):
     plan(c)
     branches=framework(spec)
     kinds=('stockscans_report','soic_session','broker')
-    if lean(c): education(spec,sources)
+    if written(c): education(spec,sources)
     required={k for k,v in sources.items() if v['source_type'] in kinds and v['read_status']=='reviewed'}
     if not partial:
         need(required<=items.keys(),'Missing individual extraction '+str(sorted(required-items.keys())))
@@ -123,7 +128,7 @@ def synthesis(spec,c,sources,items,a,claims):
     findings=a['synthesis']
     originals={k for k,v in sources.items() if v['read_status']=='reviewed' and
                v['source_type'] not in ('stockscans_report','soic_session','broker')}
-    provider={k for k in originals if lean(c) and sources[k].get('url','').startswith('mcp:')}
+    provider={k for k in originals if written(c) and sources[k].get('url','').startswith('mcp:')}
     tested=set()
     need(findings and {x['question'] for x in findings.values()}==set(branches),'Unanswered branch')
     for key,x in findings.items():
@@ -254,6 +259,11 @@ def roles(c):
     words(a,'lead synthesis storyboard producer')
     need(len({a[k] for k in ('lead','synthesis','producer')})==3,'Separate synthesis and production')
     if lean(c): need(a['storyboard']==a['synthesis'],'v5.4.0 synthesis owns the storyboard')
+    from company57 import active
+    if active(c):
+        words(a, 'business finance management')
+        people=[a[k] for k in ('lead','synthesis','producer','business','finance','management')]
+        need(len(set(people))==6 and a['storyboard']==a['synthesis'], 'Separate company authors and researchers')
     return set(a.values())
 
 def approve(c,review,stamp,delivery=False):

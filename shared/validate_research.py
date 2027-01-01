@@ -58,18 +58,21 @@ def check(root, gate):
         require(len(result)==len(items),'duplicate '+key)
         return result
     c=load('cycle')
+    import company57
+    company=company57.active(c)
     lean=quality.lean(c)
+    written=quality.written(c)
     modern=quality.managed(c)
     for name,keys in [('cycle','cycle_id scope start_timestamp stage status last_user_instruction workers provider_check output_paths'),
-                      ('research_spec','boundary questions peers periods metrics exclusions cutoff confirmation '+('soic_material' if lean else 'soic_discovery'))]:
+                      ('research_spec','boundary questions peers periods metrics exclusions cutoff confirmation '+('soic_material' if written else 'soic_discovery'))]:
         j=load(name)
         for k in keys.split():
-            require(k in j and (j[k] or k=='exclusions'), name+' missing '+k)
+            require(k in j and (j[k] or k=='exclusions' or (company and k=='peers')), name+' missing '+k)
     windows=load('research_spec')['periods']
     require(isinstance(windows,dict) and windows.get('history') and windows.get('forward'),'confirm both windows')
     if 'framework' in load('research_spec') and 'segments_map' in load('research_spec')['framework']:
-        require(modern,'v5.3 records require workflow_version 5.3.0 or industry 5.4.0')
-    require(modern or gate not in ('plan','storyboard'),'Storyboard gates require v5.3.0 or industry 5.4.0')
+        require(modern,'Unsupported workflow version for structured research')
+    require(modern or gate not in ('plan','storyboard'),'Storyboard gates require a managed workflow')
     scope=c['scope']
     if lean and scope=='industry':
         from collection_review import check
@@ -116,7 +119,7 @@ def check(root, gate):
     for x in analysis['contradictions']:
         require(x['status'] in ['resolved','qualified','excluded'],x['claim']+' requires resolution')
     claims=unique(rows('financials',FINANCIALS),'id')
-    if lean and isinstance(analysis['findings'],dict):
+    if written and isinstance(analysis['findings'],dict):
         for owner,part in analysis['findings'].items():
             for n,x in enumerate(part.get('claims_for_finance',[]) if isinstance(part,dict) else [],1):
                 require(isinstance(x,dict) and isinstance(x.get('id'),str) and x['id'].strip(),
@@ -128,13 +131,16 @@ def check(root, gate):
         outstanding=set(c.get('collection_review',{}).get('originals',[]))-reviewed
         require(not outstanding,'Unreviewed fallback originals: '+str(sorted(outstanding)))
     with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
-        coverage_check(stream,reviewed=reviewed,claims=claims,cutoff=cutoff,final=gate!='inputs',sessions=not lean)
+        coverage_check(stream,reviewed=reviewed,claims=claims,cutoff=cutoff,final=gate!='inputs',sessions=not written)
     if modern or c.get('workflow_version')=='5.2.0' or 'issuers' in spec['soic_discovery']:
         from intake import check as intake_check
         with local('processed/coverage.csv').open(encoding='utf-8-sig',newline='') as stream:
-            intake_check(spec,c,list(sources.values()),list(csv.DictReader(stream)),root/'processed',final=lean or gate!='inputs')
-        if lean: inputs.append('processed/routing.csv')
+            intake_check(spec,c,list(sources.values()),list(csv.DictReader(stream)),root/'processed',final=written or gate!='inputs')
+        if written: inputs.append('processed/routing.csv')
     if scope=='company':
+        if company:
+            company57.documents(root/'processed',spec,c,final=True)
+            inputs.append('processed/documents.json')
         inputs.append('processed/management_delivery.csv')
         ledger=unique(rows('management_delivery',MANAGEMENT),'id')
         require(ledger or analysis.get('management_omission'),'explain absence of commitments')
@@ -142,6 +148,7 @@ def check(root, gate):
             require(all(row[x]!='NA' for x in ('id','commitment','type','independent_verdict')), k+' incomplete commitment')
             require(row['independent_verdict'] in VERDICTS, k+' invalid independent_verdict, expected one of '+', '.join(VERDICTS))
             require(row['source_id'] in reviewed and row['locator']!='NA',k+' missing commitment source')
+            if company: company57.commitment(k,row,sources,c['company'],cutoff)
             if row['outcome_source_ids']!='NA':
                 require(all(v.strip() in reviewed for v in row['outcome_source_ids'].split('|')),k+' outcome references')
     library=catalog()
@@ -239,6 +246,7 @@ def check(root, gate):
         module=importlib.import_module(path.stem)
         require(Path(module.__file__).resolve()==path,'unexpected library module')
         ids=split(x['inputs'])
+        if company: company57.comparable(key,x,[claims[i] for i in ids])
         args=analysis.get('arguments',{}).get(key)
         if args is None:
             if name in ('total','mean','median'):
@@ -319,7 +327,13 @@ def check(root, gate):
         if gate!='plan':
             quality.approve(c,review,stamp,gate=='delivery')
             print('approval_sha256',quality.sha(review['completeness']))
-        if gate=='delivery': quality.match(b['pages'],review['presentation']['slides'])
+        if gate=='delivery':
+            slides=review['presentation']['slides']
+            quality.match(b['pages'],slides)
+            if company:
+                for i,(p,s) in enumerate(zip(b['pages'],slides),1):
+                    require(s.get('page')==i and sorted(p['findings'])==sorted(s.get('findings',[])),
+                            'Company slide order or findings changed '+str(i))
     if gate=='delivery':
         require(c.get('deck') and c.get('deck_sha256'),'cycle.json needs deck and deck_sha256')
         require(c['deck'] in c['output_paths'] and c['deck'].endswith('.pptx'),'deck path')
@@ -332,7 +346,7 @@ def check(root, gate):
         require(result.get('datasets_sha256')==datasets_hash,'presentation datasets changed or unreviewed')
         for slide in result['slides']:
             require(slide['sources'] and all(i in sources and sources[i]['read_status']=='reviewed' for i in slide['sources']),'slide references')
-        verify_export(deck,result['slides'],analysis['datasets'],claims)
+        verify_export(deck,result['slides'],analysis['datasets'],claims,check_titles=company)
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
@@ -342,7 +356,7 @@ if __name__=='__main__':
     ns=cli.parse_args()
     try:
         check(ns.study,ns.gate)
-        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,*quality.INDUSTRY_VERSIONS):
+        if ns.gate=='delivery' and json.loads((ns.study/'processed/cycle.json').read_text()).get('workflow_version') in ('5.2.0',quality.VERSION,'5.7.0',*quality.INDUSTRY_VERSIONS):
             from usage import main as usage_report
             opts=[str(ns.study),'--through',datetime.now(IST).isoformat()]
             for log in ns.log:

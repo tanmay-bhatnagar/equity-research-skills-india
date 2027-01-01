@@ -575,7 +575,13 @@ class Quality(unittest.TestCase):
             self.assertEqual(f['forensic']['retrieval_gaps'],1)
             roles=[dict(role='finance',tokens=dict(input_tokens=15))]
             self.assertEqual(usage.calibration(base,roles)['finance']['bytes_per_input_token'],2.0)
-    def integrated(self,scope,lean=False):
+    def test_integrated_company57(self):
+        self.c.update(workflow_version='5.7.0',scope='company',
+                      provider_check=dict(status='live',issuer='firm',live_call=True))
+        self.c['authors'].update(finance='fin',management='mgr',business='biz')
+        self.integrated('company',company57=True)
+
+    def integrated(self,scope,lean=False,company57=False):
         import validate_research as v, route_material as rm
         from coverage_check import FIELDS
         from intake import MATERIAL
@@ -597,9 +603,9 @@ class Quality(unittest.TestCase):
                 prior_archive_path=None,start_timestamp=day+'T12:00:00+05:30',scope=scope,workers=['lead'],
                 company='firm',thesis_path=None,review_path='processed/review.json',discussion_path=None,
                 output_paths=['processed/review.json']))
-            types={k:'gap: not covered' for k in (MATERIAL if lean else REPORTS)};types['guidance']='R'
+            types={k:'gap: not covered' for k in (MATERIAL if lean or company57 else REPORTS)};types['guidance']='R'
             soic=dict(soic_material=dict(issuers=['firm'],reports={'firm':types},
-                      concalls={'firm':{'Q4 FY24':'gap: no calls held','Q3 FY24':'gap: no calls held'}})) if lean else \
+                      concalls={'firm':{'Q4 FY24':'gap: no calls held','Q3 FY24':'gap: no calls held'}})) if lean or company57 else \
                 dict(soic_discovery=dict(queries=['rates'],issuers=['firm'],reports={'firm':types},sessions=[],gaps=['missing']))
             save('research_spec',dict(self.s,boundary='firm',peers=['firm'],metrics=['NIM'],exclusions=[],
                 periods=dict(history='FY24',forward='none disclosed',collection=dict(COLLECTION,**{'from':'2023-04-01'})),
@@ -620,7 +626,20 @@ class Quality(unittest.TestCase):
             table('financials',v.FINANCIALS.split(),[row])
             table('coverage',FIELDS,[dict(question='why',entity='firm',soic_ids='',report_ids='R',primary_ids='O',
                 claim_ids='C',as_of=day,finding='funding',status='supported',gap='no lesson',owner='finance')])
-            if lean: rm.route(root)
+            if company57:
+                import company57 as co
+                spec=json.loads((p/'research_spec.json').read_text())
+                spec['peers']={'direct':[]}
+                spec['periods']['collection'].update(annual_years=1,annual_labels=['FY24'],
+                    quarter_labels=['Q4 FY24','Q3 FY24'],transcript_pages='all')
+                save('research_spec',spec)
+                docs=co.documents(p,spec,dict(self.c,company='firm'))
+                for entry in docs.values(): entry.update(status='Not located',note='Issuer and exchanges have no publication')
+                docs['firm / annual_report / FY24'].update(status='Registered',sources=['O'],note='Reviewed full annual')
+                rows[1].update(url='https://issuer.example/annual',period='FY24')
+                table('source_register',v.SOURCES.split(),rows)
+                save('documents',docs)
+            if lean or company57: rm.route(root)
             self.r['research'].update(findings=['F'],limitations=[],retests=[],checks={},inputs_sha256=gate('inputs')['inputs_sha256'])
             if lean:
                 request=dict(id='X',inputs=['C'],period='FY24',unit='%')
